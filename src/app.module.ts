@@ -1,0 +1,26 @@
+import { Module } from '@nestjs/common';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
+import { SpiderModule } from './spider/spider.module';
+import { MongooseModule } from '@nestjs/mongoose';
+import { SalesModule } from './sales/sales.module';
+import { ProductModule } from './product/product.module';
+import { StoreModule } from './store/store.module';
+import { OrderModule } from './order/order.module';
+import { ChannelModule } from './channel/channel.module';
+// import { ChannelModule } from './channel/channel.module';
+
+@Module({
+  imports: [
+    SpiderModule,
+    MongooseModule.forRoot('mongodb://localhost:27017/'),
+    SalesModule,
+    StoreModule,
+    ProductModule,
+    OrderModule,
+    ChannelModule,
+  ],
+  controllers: [AppController],
+  providers: [AppService],
+})
+export class AppModule {}
