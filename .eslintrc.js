@@ -1,8 +1,13 @@
+const path = require('path');
+const projectPath = path.resolve(__dirname, 'tsconfig.eslint.json');
+const normalizedProjectPath = projectPath.split(path.sep).join('/');
+const normalizedRootDir = __dirname.split(path.sep).join('/');
+
 module.exports = {
   parser: '@typescript-eslint/parser',
   parserOptions: {
-    project: 'tsconfig.json',
-    tsconfigRootDir: __dirname,
+    project: normalizedProjectPath,
+    tsconfigRootDir: normalizedRootDir,
     sourceType: 'module',
   },
   plugins: ['@typescript-eslint/eslint-plugin'],

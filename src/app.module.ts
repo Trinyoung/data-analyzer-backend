@@ -8,7 +8,8 @@ import { ProductModule } from './product/product.module';
 import { StoreModule } from './store/store.module';
 import { OrderModule } from './order/order.module';
 import { ChannelModule } from './channel/channel.module';
-// import { ChannelModule } from './channel/channel.module';
+import { DataUploadModule } from './data-upload/data-upload.module';
+import { AnalyticsModule } from './analytics/analytics.module';
 
 @Module({
   imports: [
@@ -19,6 +20,8 @@ import { ChannelModule } from './channel/channel.module';
     ProductModule,
     OrderModule,
     ChannelModule,
+    DataUploadModule,
+    AnalyticsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

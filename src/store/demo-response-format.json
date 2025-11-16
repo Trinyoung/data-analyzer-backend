@@ -1,0 +1,102 @@
+[
+  {
+    "date": "2025-11-07",
+    "platforms": {
+      "meituan": {
+        "orderCount": 120,
+        "customerCount": 95,
+        "orderTimes": 120,
+        "revenue": 8500.50
+      },
+      "elem": {
+        "orderCount": 80,
+        "customerCount": 65,
+        "orderTimes": 80,
+        "revenue": 5200.00
+      },
+      "jingdong": {
+        "orderCount": 0,
+        "customerCount": 0,
+        "orderTimes": 0,
+        "revenue": 0
+      },
+      "offline": {
+        "orderCount": 45,
+        "customerCount": 40,
+        "orderTimes": 45,
+        "revenue": 3200.75
+      }
+    },
+    "summary": {
+      "totalRevenue": 16901.25,
+      "totalOrders": 245
+    }
+  },
+  {
+    "date": "2025-11-08",
+    "platforms": {
+      "meituan": {
+        "orderCount": 135,
+        "customerCount": 110,
+        "orderTimes": 135,
+        "revenue": 9200.80
+      },
+      "elem": {
+        "orderCount": 90,
+        "customerCount": 75,
+        "orderTimes": 90,
+        "revenue": 5800.50
+      },
+      "jingdong": {
+        "orderCount": 25,
+        "customerCount": 20,
+        "orderTimes": 25,
+        "revenue": 1500.00
+      },
+      "offline": {
+        "orderCount": 50,
+        "customerCount": 45,
+        "orderTimes": 50,
+        "revenue": 3500.00
+      }
+    },
+    "summary": {
+      "totalRevenue": 20001.30,
+      "totalOrders": 300
+    }
+  },
+  {
+    "date": "2025-11-09",
+    "platforms": {
+      "meituan": {
+        "orderCount": 0,
+        "customerCount": 0,
+        "orderTimes": 0,
+        "revenue": 0
+      },
+      "elem": {
+        "orderCount": 100,
+        "customerCount": 85,
+        "orderTimes": 100,
+        "revenue": 6500.00
+      },
+      "jingdong": {
+        "orderCount": 0,
+        "customerCount": 0,
+        "orderTimes": 0,
+        "revenue": 0
+      },
+      "offline": {
+        "orderCount": 60,
+        "customerCount": 55,
+        "orderTimes": 60,
+        "revenue": 4200.00
+      }
+    },
+    "summary": {
+      "totalRevenue": 10700.00,
+      "totalOrders": 160
+    }
+  }
+]
+
