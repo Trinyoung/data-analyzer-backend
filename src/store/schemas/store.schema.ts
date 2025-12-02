@@ -81,4 +81,3 @@ StoreSchema.index({ storeName: 1 });
 StoreSchema.index({ 'platformCodes.meituan': 1 });
 StoreSchema.index({ 'platformCodes.eleme': 1 });
 StoreSchema.index({ 'platformCodes.jd': 1 });
-

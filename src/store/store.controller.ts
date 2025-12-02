@@ -1,11 +1,13 @@
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Patch,
-  Param,
+  Controller,
   Delete,
+  Get,
+  HttpException,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
   Query,
 } from '@nestjs/common';
 import { StoreService } from './store.service';
@@ -26,7 +28,7 @@ export class StoreController {
   }
 
   /**
-   * 查询所有门店
+   * 查询所有门-店
    * 支持按门店名称、城市、是否启用筛选
    */
   @Get()
@@ -173,7 +175,7 @@ export class StoreController {
       startDate,
       endDate,
     );
-    console.log(result, 'result==========>');
+    // console.log(result, 'result==========>');
     return result;
   }
 
@@ -202,5 +204,64 @@ export class StoreController {
   @Get('debug/all-data')
   async debugAllData(@Query('storeId') storeId: string) {
     return this.storeService.debugStoreData(storeId);
+  }
+
+  /**
+   * 查询单店配送商品明细
+   */
+  @Get('delivery-items')
+  async getDeliveryItems(
+    @Query('storeId') storeId: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+    @Query('productName') productName?: string,
+    @Query('productCode') productCode?: string,
+    @Query('category') category?: string,
+    @Query('orderId') orderId?: string,
+    @Query('channel') channel?: string,
+    @Query('limit') limit?: string,
+    @Query('skip') skip?: string,
+  ) {
+    if (!storeId) {
+      throw new HttpException('storeId 参数必填', HttpStatus.BAD_REQUEST);
+    }
+
+    return this.storeService.findDeliveryItems({
+      storeId,
+      startDate,
+      endDate,
+      productName,
+      productCode,
+      category,
+      orderId,
+      channel,
+      limit: limit ? Number(limit) : undefined,
+      skip: skip ? Number(skip) : undefined,
+    });
+  }
+
+  /**
+   * 汇总单店配送商品明细
+   */
+  @Get('delivery-items/summary')
+  async summarizeDeliveryItems(
+    @Query('storeId') storeId: string,
+    @Query('startDate') startDate: string,
+    @Query('endDate') endDate: string,
+    @Query('groupBy') groupBy?: 'product' | 'category' | 'date',
+  ) {
+    if (!storeId || !startDate || !endDate) {
+      throw new HttpException(
+        'storeId、startDate、endDate 参数必填',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    return this.storeService.summarizeDeliveryItems({
+      storeId,
+      startDate,
+      endDate,
+      groupBy,
+    });
   }
 }

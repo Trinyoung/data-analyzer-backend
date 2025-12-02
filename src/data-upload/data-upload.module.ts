@@ -7,12 +7,19 @@ import {
   StoreDailyMetric,
   StoreDailyMetricSchema,
 } from '../store/schemas/store-daily-metric.schema';
+import { Store, StoreSchema } from '../store/schemas/store.schema';
+import {
+  StoreDeliveryItem,
+  StoreDeliveryItemSchema,
+} from '../store/schemas/store-delivery-item.schema';
 
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: Sales.name, schema: SalesSchema },
       { name: StoreDailyMetric.name, schema: StoreDailyMetricSchema },
+      { name: Store.name, schema: StoreSchema },
+      { name: StoreDeliveryItem.name, schema: StoreDeliveryItemSchema },
     ]),
   ],
   controllers: [DataUploadController],

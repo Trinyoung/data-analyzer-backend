@@ -8,6 +8,12 @@ import {
   StoreDailyMetricDocument,
 } from './schemas/store-daily-metric.schema';
 import { Store, StoreDocument } from './schemas/store.schema';
+import {
+  StoreDeliveryItem,
+  StoreDeliveryItemDocument,
+} from './schemas/store-delivery-item.schema';
+import { Channel } from '../channel/schemas/channel.schema';
+import { Document } from 'mongoose';
 
 @Injectable()
 export class StoreService {
@@ -16,6 +22,10 @@ export class StoreService {
     private storeDailyMetricModel: Model<StoreDailyMetricDocument>,
     @InjectModel(Store.name)
     private storeModel: Model<StoreDocument>,
+    @InjectModel(StoreDeliveryItem.name)
+    private storeDeliveryItemModel: Model<StoreDeliveryItemDocument>,
+    @InjectModel(Channel.name)
+    private channelModel: Model<Channel & Document>,
   ) {}
 
   /**
@@ -339,59 +349,25 @@ export class StoreService {
         $sort: { date: 1, updatedAt: -1 } as any,
       },
     ];
-    console.log(JSON.stringify(pipeline), 'pipeline');
+
     const items = await this.storeDailyMetricModel.aggregate(pipeline).exec();
-    console.log('聚合查询返回的数据条数:', items.length);
-    if (items.length > 0) {
-      console.log('第一条数据示例:', JSON.stringify(items[0], null, 2));
-    }
-    // 调试：如果查询结果为空，先查看该门店的所有数据
-    if (items.length === 0) {
-      const allItems = await this.storeDailyMetricModel
-        .find({ storeId })
-        .limit(5)
-        .lean()
-        .exec();
-      console.log(
-        '查询结果为空，该门店的前5条数据：',
-        JSON.stringify(allItems, null, 2),
-      );
-    }
+
     // 按日期和平台分组，取每个平台最新的数据
     const datePlatformMap = new Map<string, any>();
 
     for (const item of items) {
       // 使用聚合查询中添加的 dateStr 字段，或从 date 字段提取
-      let dateStr = item.dateStr;
-      if (!dateStr && item.date) {
-        // 如果 dateStr 不存在，从 date 字段提取
-        const dateObj =
-          item.date instanceof Date ? item.date : new Date(item.date);
-        if (!isNaN(dateObj.getTime())) {
-          dateStr = dateObj.toISOString().split('T')[0];
-        }
-      }
+      const dateStr =
+        item.dateStr ||
+        (item.date ? new Date(item.date).toISOString().split('T')[0] : null);
 
       if (!dateStr) {
-        console.log('跳过：dateStr 为空', {
-          item: JSON.stringify(item, null, 2),
-          hasDateStr: !!item.dateStr,
-          hasDate: !!item.date,
-          dateType: typeof item.date,
-        });
         continue;
       }
 
       const platformKey = platforms.find((p) => p.label === item.platform)?.key;
 
       if (!platformKey) {
-        console.log('跳过：未找到平台匹配', {
-          itemPlatform: item.platform,
-          availablePlatforms: platforms.map((p) => ({
-            label: p.label,
-            key: p.key,
-          })),
-        });
         continue;
       }
 
@@ -418,14 +394,6 @@ export class StoreService {
       }
     }
 
-    console.log('datePlatformMap 大小:', datePlatformMap.size);
-    if (datePlatformMap.size > 0) {
-      console.log(
-        'datePlatformMap 示例:',
-        Array.from(datePlatformMap.entries()).slice(0, 3),
-      );
-    }
-
     // 按日期重新组织数据
     const dateMap = new Map<string, any>();
 
@@ -440,6 +408,14 @@ export class StoreService {
           summary: {
             totalRevenue: 0,
             totalOrders: 0,
+            purchaseCost: {
+              total: 0,
+              channels: {} as Record<
+                string,
+                { code: string; name: string; amount: number }
+              >,
+            },
+            profit: 0,
           },
         });
       }
@@ -455,11 +431,6 @@ export class StoreService {
       // 累加汇总数据
       dayData.summary.totalRevenue += revenue;
       dayData.summary.totalOrders += orderCount;
-    }
-
-    console.log('dateMap 大小:', dateMap.size);
-    if (dateMap.size > 0) {
-      console.log('dateMap 示例:', Array.from(dateMap.entries()).slice(0, 2));
     }
 
     // 确保每个日期都有所有平台的数据（没有数据的平台显示为0）
@@ -484,10 +455,27 @@ export class StoreService {
         };
       });
 
-    console.log('最终返回结果:', {
-      resultCount: result.length,
-      result: JSON.stringify(result, null, 2),
-    });
+    // 获取进货成本数据（按日期汇总 wholesaleAmount）
+    const purchaseMap = await this.getDailyPurchaseCostByDate(
+      storeId,
+      normalizedStartDate,
+      normalizedEndDate,
+    );
+
+    // 将进货成本归并到同一天的销售数据中
+    for (const day of result) {
+      const purchaseInfo = purchaseMap.get(day.date) ?? {
+        total: 0,
+        channels: {},
+      };
+      // 设置进货成本
+      day.summary.purchaseCost = purchaseInfo;
+      // 计算利润：营业收入 - 进货成本
+      day.summary.profit = Number(
+        (day.summary.totalRevenue ?? 0) - (purchaseInfo.total ?? 0),
+      );
+    }
+
     return result;
   }
 
@@ -517,6 +505,157 @@ export class StoreService {
   }
 
   /**
+   * 获取指定日期范围内的每日进货成本
+   * 按日期汇总 wholesaleAmount，并按渠道分组，关联渠道集合获取渠道名称
+   */
+  private async getDailyPurchaseCostByDate(
+    storeId: string,
+    startDate: string,
+    endDate: string,
+  ): Promise<
+    Map<
+      string,
+      {
+        total: number;
+        channels: Record<
+          string,
+          { code: string; name: string; amount: number }
+        >;
+      }
+    >
+  > {
+    // 构建日期范围查询条件
+    const start = new Date(`${startDate}T00:00:00.000Z`);
+    const end = new Date(`${endDate}T00:00:00.000Z`);
+    end.setDate(end.getDate() + 1);
+
+    // 聚合查询：按日期和渠道分组，汇总 wholesaleAmount，并关联渠道集合获取渠道名称
+    const pipeline = [
+      {
+        $match: {
+          storeId,
+          date: {
+            $gte: start,
+            $lt: end,
+          },
+        },
+      },
+      // 关联渠道集合，将 channel _id 转换为渠道名称
+      // 注意：如果 channel 是字符串，需要转换为 ObjectId 进行匹配
+      {
+        $addFields: {
+          channelObjectId: {
+            $cond: {
+              if: {
+                $and: [
+                  { $ne: ['$channel', null] },
+                  { $eq: [{ $type: '$channel' }, 'string'] },
+                ],
+              },
+              then: {
+                $cond: {
+                  if: { $eq: [{ $strLenCP: '$channel' }, 24] }, // ObjectId 字符串长度为 24
+                  then: { $toObjectId: '$channel' },
+                  else: null,
+                },
+              },
+              else: '$channel',
+            },
+          },
+        },
+      },
+      {
+        $lookup: {
+          from: 'channels', // MongoDB 集合名称
+          localField: 'channelObjectId',
+          foreignField: '_id',
+          as: 'channelInfo',
+        },
+      },
+      // 展开渠道信息
+      {
+        $unwind: {
+          path: '$channelInfo',
+          preserveNullAndEmptyArrays: true, // 如果 channel 为 null 或没有匹配，保留该文档
+        },
+      },
+      // 按日期和渠道分组，汇总 wholesaleAmount
+      {
+        $group: {
+          _id: {
+            date: {
+              $dateToString: {
+                format: '%Y-%m-%d',
+                date: '$date',
+                timezone: 'UTC',
+              },
+            },
+            channelId: { $ifNull: ['$channel', null] },
+            channelName: {
+              $ifNull: ['$channelInfo.name', '未指定渠道'],
+            },
+          },
+          // 累加 wholesaleAmount（批发金额，即进货成本）
+          purchaseAmount: { $sum: { $ifNull: ['$wholesaleAmount', 0] } },
+        },
+      },
+    ];
+
+    const items = await this.storeDeliveryItemModel.aggregate(pipeline).exec();
+
+    // 按日期归并数据
+    const purchaseMap = new Map<
+      string,
+      {
+        total: number;
+        channels: Record<
+          string,
+          { code: string; name: string; amount: number }
+        >;
+      }
+    >();
+
+    for (const item of items) {
+      const date = item._id?.date;
+      const channelId = item._id?.channelId ? String(item._id.channelId) : null;
+      const channelName = item._id?.channelName || '未指定渠道';
+      const amount = item.purchaseAmount ?? 0;
+
+      if (!date || typeof date !== 'string') {
+        console.warn('进货数据缺少有效日期:', item);
+        continue;
+      }
+
+      // 初始化该日期的数据（如果还没有）
+      if (!purchaseMap.has(date)) {
+        purchaseMap.set(date, {
+          total: 0,
+          channels: {},
+        });
+      }
+
+      // 使用 channelName 作为 key（而不是 channelId）
+      const channelKey = channelName;
+
+      // 累加总成本和渠道成本
+      const entry = purchaseMap.get(date)!;
+      entry.total += amount;
+
+      // 如果该渠道还没有数据，初始化
+      if (!entry.channels[channelKey]) {
+        entry.channels[channelKey] = {
+          code: channelId || '未指定渠道',
+          name: channelName,
+          amount: 0,
+        };
+      }
+      entry.channels[channelKey].amount += amount;
+    }
+
+    return purchaseMap;
+  }
+
+  /**
    * 按时间维度汇总门店经营数据（用于 ECharts 图表）
    * @param storeId 门店ID
    * @param startDate 开始日期
@@ -534,7 +673,7 @@ export class StoreService {
 
     const start = new Date(`${normalizedStartDate}T00:00:00.000Z`);
     const end = new Date(`${normalizedEndDate}T23:59:59.999Z`);
-    console.log(start, end, 'dddddd');
+
     if (isNaN(start.getTime())) {
       throw new Error(`开始日期无效: ${startDate}`);
     }
@@ -666,6 +805,195 @@ export class StoreService {
       .sort((a, b) => a.period.localeCompare(b.period));
 
     return result;
+  }
+
+  /**
+   * 查询单店配送商品明细
+   */
+  async findDeliveryItems(query: {
+    storeId: string;
+    startDate?: string;
+    endDate?: string;
+    productName?: string;
+    productCode?: string;
+    category?: string;
+    orderId?: string;
+    channel?: string;
+    limit?: number;
+    skip?: number;
+  }) {
+    if (!query.storeId) {
+      throw new Error('storeId 参数必填');
+    }
+
+    const filter: Record<string, any> = { storeId: query.storeId };
+
+    if (query.productName) {
+      filter.productName = { $regex: query.productName, $options: 'i' };
+    }
+
+    if (query.productCode) {
+      filter.productCode = query.productCode;
+    }
+
+    if (query.category) {
+      filter.category = query.category;
+    }
+
+    if (query.orderId) {
+      filter.orderId = query.orderId;
+    }
+
+    if (query.channel) {
+      filter.channel = query.channel;
+    }
+
+    if (query.startDate || query.endDate) {
+      filter.date = {};
+      if (query.startDate) {
+        const normalized = this.normalizeDate(query.startDate);
+        filter.date.$gte = new Date(`${normalized}T00:00:00.000Z`);
+      }
+      if (query.endDate) {
+        const normalized = this.normalizeDate(query.endDate);
+        const endDateValue = new Date(`${normalized}T00:00:00.000Z`);
+        endDateValue.setDate(endDateValue.getDate() + 1);
+        filter.date.$lt = endDateValue;
+      }
+    }
+
+    const limit =
+      typeof query.limit === 'number' && query.limit > 0 ? query.limit : 100;
+    const skip =
+      typeof query.skip === 'number' && query.skip > 0 ? query.skip : 0;
+
+    const [data, total] = await Promise.all([
+      this.storeDeliveryItemModel
+        .find(filter)
+        .sort({ date: -1, orderId: -1 })
+        .limit(limit)
+        .skip(skip)
+        .lean()
+        .exec(),
+      this.storeDeliveryItemModel.countDocuments(filter).exec(),
+    ]);
+
+    return {
+      data,
+      total,
+      limit,
+      skip,
+    };
+  }
+
+  /**
+   * 汇总单店配送商品数据
+   */
+  async summarizeDeliveryItems(params: {
+    storeId: string;
+    startDate: string;
+    endDate: string;
+    groupBy?: 'product' | 'category' | 'date';
+    channel?: string;
+  }) {
+    if (!params.storeId) {
+      throw new Error('storeId 参数必填');
+    }
+
+    const normalizedStart = this.normalizeDate(params.startDate);
+    const normalizedEnd = this.normalizeDate(params.endDate);
+
+    const start = new Date(`${normalizedStart}T00:00:00.000Z`);
+    const end = new Date(`${normalizedEnd}T00:00:00.000Z`);
+    end.setDate(end.getDate() + 1);
+
+    const match: Record<string, any> = {
+      storeId: params.storeId,
+      date: {
+        $gte: start,
+        $lt: end,
+      },
+    };
+
+    if (params.channel) {
+      match.channel = params.channel;
+    }
+
+    const groupBy = params.groupBy || 'product';
+    let groupId: Record<string, any>;
+    let projectionFields: Record<string, any>;
+    let sortFields: Record<string, any>;
+
+    if (groupBy === 'category') {
+      groupId = { category: '$category' };
+      projectionFields = { category: '$_id.category' };
+      sortFields = { totalStoreAmount: -1 };
+    } else if (groupBy === 'date') {
+      groupId = {
+        date: {
+          $dateToString: {
+            format: '%Y-%m-%d',
+            date: '$date',
+            timezone: 'UTC',
+          },
+        },
+      };
+      projectionFields = { date: '$_id.date' };
+      sortFields = { date: 1 };
+    } else {
+      groupId = {
+        productCode: '$productCode',
+        productName: '$productName',
+      };
+      projectionFields = {
+        productCode: '$_id.productCode',
+        productName: '$_id.productName',
+      };
+      sortFields = { totalStoreAmount: -1 };
+    }
+
+    const pipeline = [
+      { $match: match },
+      {
+        $group: {
+          _id: groupId,
+          totalQuantity: { $sum: '$quantity' },
+          totalWholesaleAmount: { $sum: '$wholesaleAmount' },
+          totalStoreAmount: { $sum: '$storeSettleAmount' },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          ...projectionFields,
+          totalQuantity: 1,
+          totalWholesaleAmount: 1,
+          totalStoreAmount: 1,
+        },
+      },
+      { $sort: sortFields },
+    ];
+
+    const data = await this.storeDeliveryItemModel.aggregate(pipeline).exec();
+
+    const totals = data.reduce(
+      (acc, cur) => {
+        acc.totalQuantity += cur.totalQuantity || 0;
+        acc.totalWholesaleAmount += cur.totalWholesaleAmount || 0;
+        acc.totalStoreAmount += cur.totalStoreAmount || 0;
+        return acc;
+      },
+      {
+        totalQuantity: 0,
+        totalWholesaleAmount: 0,
+        totalStoreAmount: 0,
+      },
+    );
+
+    return {
+      data,
+      ...totals,
+    };
   }
 
   /**

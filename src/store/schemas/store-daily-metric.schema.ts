@@ -97,7 +97,16 @@ export class StoreDailyMetric {
   @Prop({ type: Number, default: 0 })
   peakBusinessScore?: number;
 
-  /** 原始数据（用于存储导入时的完整原始数据） */
+  /**
+   * 原始数据（用于存储导入时的完整原始数据）
+   *
+   * 对于饿了么平台，rawData 包含 Excel 文件中的所有字段（100+ 个字段），
+   * 包括：曝光人数、进店人数、转化率、活动相关数据、复购数据、
+   * 商品数据、服务质量数据等详细字段。
+   *
+   * 这些详细数据不会映射到 Schema 的字段中，但会完整保存在 rawData 中，
+   * 需要时可以从此字段中提取进行分析。
+   */
   @Prop({ type: Object })
   rawData?: Record<string, any>;
 }
@@ -106,10 +115,11 @@ export const StoreDailyMetricSchema =
   SchemaFactory.createForClass(StoreDailyMetric);
 
 /**
- * 创建唯一索引：门店ID + 日期 + 平台
+ * 创建唯一索引：日期 + 门店ID + 平台
  * 确保同一门店在同一天、同一平台只有一条记录
+ * 如果导入数据时出现冲突（相同 date + storeId + platform），新数据会覆盖老数据
  */
 StoreDailyMetricSchema.index(
-  { storeId: 1, date: 1, platform: 1 },
+  { date: 1, storeId: 1, platform: 1 },
   { unique: true },
 );
