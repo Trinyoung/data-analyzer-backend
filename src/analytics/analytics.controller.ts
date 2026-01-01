@@ -58,7 +58,3 @@ export class AnalyticsController {
     return this.analyticsService.getPlatformComparison(start, end);
   }
 }
-
-
-
-

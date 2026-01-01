@@ -12,10 +12,15 @@ import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { DataUploadService } from './data-upload.service';
 import { UploadExcelDto } from './dto/upload-excel.dto';
 import { UploadDeliveryItemsDto } from './dto/upload-delivery-items.dto';
+import { AiImportService } from '../ai-import/ai-import.service';
+import { SmartImportDto } from '../ai-import/dto/smart-import.dto';
 
 @Controller('data-upload')
 export class DataUploadController {
-  constructor(private readonly dataUploadService: DataUploadService) {}
+  constructor(
+    private readonly dataUploadService: DataUploadService,
+    private readonly aiImportService: AiImportService,
+  ) {}
 
   /**
    * 上传 Excel 文件
@@ -215,6 +220,115 @@ export class DataUploadController {
     } catch (error) {
       throw new HttpException(
         `文件处理失败: ${error.message}`,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  /**
+   * 智能导入门店日度经营数据
+   * 先进行 AI 分析，然后执行导入
+   */
+  @Post('store-metrics/smart')
+  @UseInterceptors(FileInterceptor('file'))
+  async smartImportStoreMetrics(
+    @UploadedFile() file: Express.Multer.File,
+    @Body() body: SmartImportDto,
+  ) {
+    if (!file) {
+      throw new HttpException('请上传文件', HttpStatus.BAD_REQUEST);
+    }
+
+    if (!body?.storeId) {
+      throw new HttpException(
+        '请提供门店ID（storeId）',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const allowedMimes = [
+      'text/csv',
+      'application/vnd.ms-excel',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ];
+
+    if (!allowedMimes.includes(file.mimetype)) {
+      throw new HttpException(
+        '文件格式不正确，请上传 CSV 或 Excel 文件',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    // 验证文件大小（10MB）
+    const maxSize = 10 * 1024 * 1024; // 10MB
+    if (file.size > maxSize) {
+      throw new HttpException(
+        '文件大小超过限制，最大支持 10MB',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    try {
+      // 1. 先进行 AI 分析
+      const analysisResult = await this.aiImportService.analyzeFile(file);
+
+      // 2. 如果用户提供了 platform，覆盖 AI 识别结果
+      let platform: '美团' | '饿了么' | '京东' | '线下' =
+        analysisResult.platformDetection.platform;
+      if (body.platform) {
+        const validPlatforms: ('美团' | '饿了么' | '京东' | '线下')[] = [
+          '美团',
+          '饿了么',
+          '京东',
+          '线下',
+        ];
+        if (validPlatforms.includes(body.platform as any)) {
+          platform = body.platform as '美团' | '饿了么' | '京东' | '线下';
+        } else {
+          throw new HttpException(
+            `平台参数不正确，支持的平台：${validPlatforms.join('、')}`,
+            HttpStatus.BAD_REQUEST,
+          );
+        }
+      }
+
+      // 3. 如果用户提供了 fieldMappings，合并到 AI 映射结果
+      const fieldMappings = { ...analysisResult.fieldMappings };
+      if (body.fieldMappings) {
+        Object.assign(fieldMappings, body.fieldMappings);
+      }
+
+      // 4. 检查是否有严重错误
+      const errors = analysisResult.qualityIssues.filter(
+        (issue) => issue.severity === 'error',
+      );
+      if (errors.length > 0) {
+        return {
+          success: false,
+          message: '数据质量检查发现错误，请修复后再导入',
+          analysis: analysisResult,
+          errors: errors.map((e) => e.message),
+        };
+      }
+
+      // 5. 执行导入（使用现有的导入方法）
+      // 注意：现有的 processStoreMetricsFile 方法需要 platform 参数
+      // 这里我们使用分析得到的 platform
+      const importResult = await this.dataUploadService.processStoreMetricsFile(
+        file,
+        platform,
+        body.storeId,
+      );
+
+      return {
+        success: true,
+        message: `${platform}门店日度经营数据智能导入成功`,
+        analysis: analysisResult,
+        import: importResult,
+      };
+    } catch (error) {
+      throw new HttpException(
+        `智能导入失败: ${error.message}`,
         HttpStatus.BAD_REQUEST,
       );
     }

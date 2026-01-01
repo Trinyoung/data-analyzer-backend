@@ -13,6 +13,7 @@ import {
   StoreDeliveryItem,
   StoreDeliveryItemDocument,
 } from '../store/schemas/store-delivery-item.schema';
+import { ProductService } from '../product/product.service';
 
 export type Platform = 'meituan' | 'eleme' | 'jd' | 'offline' | 'auto';
 
@@ -32,6 +33,7 @@ export class DataUploadService {
     @InjectModel(Store.name) private storeModel: Model<StoreDocument>,
     @InjectModel(StoreDeliveryItem.name)
     private storeDeliveryItemModel: Model<StoreDeliveryItemDocument>,
+    private productService: ProductService,
   ) {}
 
   private readonly deliveryHeaderNames = [
@@ -419,6 +421,27 @@ export class DataUploadService {
             upsert: true,
           },
         });
+
+        // 自动检测并导入新商品到商品库
+        if (doc.productCode && doc.productName) {
+          try {
+            await this.productService.createOrUpdateFromDeliveryItem({
+              productCode: doc.productCode,
+              name: doc.productName,
+              category: doc.category,
+              subCategory: doc.subCategory,
+              unit: doc.unit,
+              wholesalePrice: doc.wholesalePrice || 0,
+              purchaseDate: doc.date,
+            });
+          } catch (error) {
+            // 商品导入失败不影响进货记录导入，只记录警告
+            console.warn(
+              `商品自动导入失败 (${doc.productCode}): ${error.message}`,
+            );
+          }
+        }
+
         result.success++;
       } catch (error) {
         result.failed++;

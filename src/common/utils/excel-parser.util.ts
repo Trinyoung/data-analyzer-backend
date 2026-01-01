@@ -23,9 +23,7 @@ export class ExcelParser {
    * @param file Excel 文件
    * @returns 解析后的数据数组
    */
-  static async parseExcelFile(
-    file: Express.Multer.File,
-  ): Promise<ExcelData[]> {
+  static async parseExcelFile(file: Express.Multer.File): Promise<ExcelData[]> {
     // 读取文件
     const workbook = XLSX.read(file.buffer, { type: 'buffer' });
 
@@ -66,10 +64,7 @@ export class ExcelParser {
    * @param requiredColumns 必需的列名
    * @throws Error 如果缺少必需的列
    */
-  static validateColumns(
-    data: ExcelData[],
-    requiredColumns: string[],
-  ): void {
+  static validateColumns(data: ExcelData[], requiredColumns: string[]): void {
     if (data.length === 0) {
       throw new Error('Excel 文件为空');
     }
@@ -81,9 +76,7 @@ export class ExcelParser {
     );
 
     if (missingColumns.length > 0) {
-      throw new Error(
-        `缺少必需的列: ${missingColumns.join(', ')}`,
-      );
+      throw new Error(`缺少必需的列: ${missingColumns.join(', ')}`);
     }
   }
 
@@ -119,7 +112,7 @@ export class ExcelParser {
     // 如果是字符串，去除前后空格
     if (typeof value === 'string') {
       const trimmed = value.trim();
-      
+
       // 尝试转换为数字
       const numValue = Number(trimmed);
       if (!isNaN(numValue) && trimmed !== '') {
@@ -157,7 +150,9 @@ export class ExcelParser {
   static convertExcelDate(dateValue: number): string {
     // Excel 日期是从 1900-01-01 开始的天数
     const excelEpoch = new Date(1899, 11, 30);
-    const date = new Date(excelEpoch.getTime() + dateValue * 24 * 60 * 60 * 1000);
+    const date = new Date(
+      excelEpoch.getTime() + dateValue * 24 * 60 * 60 * 1000,
+    );
     return date.toISOString();
   }
 
@@ -171,7 +166,3 @@ export class ExcelParser {
     );
   }
 }
-
-
-
-

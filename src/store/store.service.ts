@@ -997,6 +997,613 @@ export class StoreService {
   }
 
   /**
+   * 按时间统计进货记录：进货量和平均单价
+   * @param storeId 门店ID
+   * @param startDate 开始日期
+   * @param endDate 结束日期
+   * @param channel 渠道ID（可选）
+   * @returns 按日期分组的统计数据，包括进货量和平均单价
+   */
+  async getDeliveryItemsStatisticsByDate(params: {
+    storeId: string;
+    startDate: string;
+    endDate: string;
+    channel?: string;
+  }) {
+    if (!params.storeId) {
+      throw new Error('storeId 参数必填');
+    }
+
+    const normalizedStart = this.normalizeDate(params.startDate);
+    const normalizedEnd = this.normalizeDate(params.endDate);
+
+    const start = new Date(`${normalizedStart}T00:00:00.000Z`);
+    const end = new Date(`${normalizedEnd}T00:00:00.000Z`);
+    end.setDate(end.getDate() + 1);
+
+    const match: Record<string, any> = {
+      storeId: params.storeId,
+      date: {
+        $gte: start,
+        $lt: end,
+      },
+    };
+
+    if (params.channel) {
+      match.channel = params.channel;
+    }
+
+    const pipeline = [
+      { $match: match },
+      {
+        $group: {
+          _id: {
+            date: {
+              $dateToString: {
+                format: '%Y-%m-%d',
+                date: '$date',
+                timezone: 'UTC',
+              },
+            },
+          },
+          // 总进货量（数量总和）
+          totalQuantity: { $sum: '$quantity' },
+          // 总批发金额
+          totalWholesaleAmount: { $sum: '$wholesaleAmount' },
+          // 记录数
+          itemCount: { $sum: 1 },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          date: '$_id.date',
+          // 进货量
+          quantity: '$totalQuantity',
+          // 平均单价 = 总批发金额 / 总数量
+          avgPrice: {
+            $cond: {
+              if: { $gt: ['$totalQuantity', 0] },
+              then: { $divide: ['$totalWholesaleAmount', '$totalQuantity'] },
+              else: 0,
+            },
+          },
+          // 总批发金额
+          totalAmount: '$totalWholesaleAmount',
+          // 记录数
+          itemCount: '$itemCount',
+        },
+      },
+      { $sort: { date: 1 as 1 | -1 } },
+    ];
+
+    const data = await this.storeDeliveryItemModel.aggregate(pipeline).exec();
+
+    // 计算总计
+    const totals = data.reduce(
+      (acc, cur) => {
+        acc.totalQuantity += cur.quantity || 0;
+        acc.totalAmount += cur.totalAmount || 0;
+        acc.itemCount += cur.itemCount || 0;
+        return acc;
+      },
+      {
+        totalQuantity: 0,
+        totalAmount: 0,
+        itemCount: 0,
+      },
+    );
+
+    // 计算总体平均单价
+    const overallAvgPrice =
+      totals.totalQuantity > 0 ? totals.totalAmount / totals.totalQuantity : 0;
+
+    return {
+      data,
+      summary: {
+        totalQuantity: totals.totalQuantity,
+        totalAmount: totals.totalAmount,
+        avgPrice: overallAvgPrice,
+        itemCount: totals.itemCount,
+        dateRange: {
+          startDate: normalizedStart,
+          endDate: normalizedEnd,
+        },
+      },
+    };
+  }
+
+  /**
+   * 统计各种商品的进货情况
+   * @param params 查询参数
+   * @returns 按商品分组的进货统计，包括进货次数、总数量、总金额、平均单价等
+   */
+  async getProductPurchaseStatistics(params: {
+    storeId?: string;
+    startDate?: string;
+    endDate?: string;
+    category?: string;
+    channel?: string;
+  }) {
+    const match: Record<string, any> = {};
+
+    if (params.storeId) {
+      match.storeId = params.storeId;
+    }
+
+    if (params.startDate && params.endDate) {
+      const normalizedStart = this.normalizeDate(params.startDate);
+      const normalizedEnd = this.normalizeDate(params.endDate);
+      const start = new Date(`${normalizedStart}T00:00:00.000Z`);
+      const end = new Date(`${normalizedEnd}T00:00:00.000Z`);
+      end.setDate(end.getDate() + 1);
+
+      match.date = {
+        $gte: start,
+        $lt: end,
+      };
+    }
+
+    if (params.category) {
+      match.category = params.category;
+    }
+
+    if (params.channel) {
+      match.channel = params.channel;
+    }
+
+    const pipeline = [
+      { $match: match },
+      {
+        $group: {
+          _id: {
+            productCode: '$productCode',
+            productName: '$productName',
+            category: '$category',
+            unit: '$unit',
+          },
+          // 进货次数
+          purchaseCount: { $sum: 1 },
+          // 总进货量
+          totalQuantity: { $sum: '$quantity' },
+          // 总批发金额
+          totalWholesaleAmount: { $sum: '$wholesaleAmount' },
+          // 总结算金额
+          totalStoreAmount: { $sum: '$storeSettleAmount' },
+          // 总运费
+          totalFreightAmount: { $sum: '$freightAmount' },
+          // 平均批发单价
+          avgWholesalePrice: { $avg: '$wholesalePrice' },
+          // 最高批发单价
+          maxWholesalePrice: { $max: '$wholesalePrice' },
+          // 最低批发单价
+          minWholesalePrice: { $min: '$wholesalePrice' },
+          // 最近进货日期
+          lastPurchaseDate: { $max: '$date' },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          productCode: '$_id.productCode',
+          productName: '$_id.productName',
+          category: '$_id.category',
+          unit: '$_id.unit',
+          purchaseCount: 1,
+          totalQuantity: 1,
+          totalWholesaleAmount: {
+            $round: ['$totalWholesaleAmount', 2],
+          },
+          totalStoreAmount: {
+            $round: ['$totalStoreAmount', 2],
+          },
+          totalFreightAmount: {
+            $round: ['$totalFreightAmount', 2],
+          },
+          avgWholesalePrice: {
+            $round: [{ $ifNull: ['$avgWholesalePrice', 0] }, 2],
+          },
+          maxWholesalePrice: {
+            $round: [{ $ifNull: ['$maxWholesalePrice', 0] }, 2],
+          },
+          minWholesalePrice: {
+            $round: [{ $ifNull: ['$minWholesalePrice', 0] }, 2],
+          },
+          // 平均单价 = 总金额 / 总数量
+          avgPrice: {
+            $cond: {
+              if: { $gt: ['$totalQuantity', 0] },
+              then: {
+                $round: [
+                  { $divide: ['$totalWholesaleAmount', '$totalQuantity'] },
+                  2,
+                ],
+              },
+              else: 0,
+            },
+          },
+          lastPurchaseDate: 1,
+        },
+      },
+      { $sort: { totalWholesaleAmount: -1 as 1 | -1 } }, // 按总金额降序排列
+    ];
+
+    const data = await this.storeDeliveryItemModel.aggregate(pipeline).exec();
+
+    // 计算总计
+    const totals = data.reduce(
+      (acc, cur) => {
+        acc.totalPurchaseCount += cur.purchaseCount || 0;
+        acc.totalQuantity += cur.totalQuantity || 0;
+        acc.totalWholesaleAmount += cur.totalWholesaleAmount || 0;
+        acc.totalStoreAmount += cur.totalStoreAmount || 0;
+        acc.totalFreightAmount += cur.totalFreightAmount || 0;
+        acc.productCount += 1;
+        return acc;
+      },
+      {
+        totalPurchaseCount: 0,
+        totalQuantity: 0,
+        totalWholesaleAmount: 0,
+        totalStoreAmount: 0,
+        totalFreightAmount: 0,
+        productCount: 0,
+      },
+    );
+
+    // 计算总体平均单价
+    const overallAvgPrice =
+      totals.totalQuantity > 0
+        ? Number(
+            (totals.totalWholesaleAmount / totals.totalQuantity).toFixed(2),
+          )
+        : 0;
+
+    return {
+      data,
+      summary: {
+        // 商品种类数
+        productCount: totals.productCount,
+        // 总进货次数
+        totalPurchaseCount: totals.totalPurchaseCount,
+        // 总进货量
+        totalQuantity: totals.totalQuantity,
+        // 商品总额（总批发金额）
+        totalWholesaleAmount: Number(totals.totalWholesaleAmount.toFixed(2)),
+        // 总结算金额
+        totalStoreAmount: Number(totals.totalStoreAmount.toFixed(2)),
+        // 总运费
+        totalFreightAmount: Number(totals.totalFreightAmount.toFixed(2)),
+        // 总体平均单价
+        overallAvgPrice,
+      },
+    };
+  }
+
+  /**
+   * 根据日期汇总所有商品的进货情况
+   * 包括商品的单价变化、进货总额、进货数量
+   * @param params 查询参数
+   * @returns 按日期和商品分组的进货统计
+   */
+  async getProductPurchaseByDate(params: {
+    storeId?: string;
+    startDate?: string;
+    endDate?: string;
+    category?: string;
+    channel?: string;
+    productCode?: string;
+  }) {
+    const match: Record<string, any> = {};
+
+    if (params.storeId) {
+      match.storeId = params.storeId;
+    }
+
+    if (params.startDate && params.endDate) {
+      const normalizedStart = this.normalizeDate(params.startDate);
+      const normalizedEnd = this.normalizeDate(params.endDate);
+      const start = new Date(`${normalizedStart}T00:00:00.000Z`);
+      const end = new Date(`${normalizedEnd}T00:00:00.000Z`);
+      end.setDate(end.getDate() + 1);
+
+      match.date = {
+        $gte: start,
+        $lt: end,
+      };
+    }
+
+    if (params.category) {
+      match.category = params.category;
+    }
+
+    if (params.channel) {
+      match.channel = params.channel;
+    }
+
+    if (params.productCode) {
+      match.productCode = params.productCode;
+    }
+
+    const pipeline = [
+      { $match: match },
+      {
+        $group: {
+          _id: {
+            date: {
+              $dateToString: {
+                format: '%Y-%m-%d',
+                date: '$date',
+                timezone: 'UTC',
+              },
+            },
+            productCode: '$productCode',
+            productName: '$productName',
+            category: '$category',
+            unit: '$unit',
+          },
+          // 进货次数
+          purchaseCount: { $sum: 1 },
+          // 总进货量
+          totalQuantity: { $sum: '$quantity' },
+          // 总批发金额
+          totalWholesaleAmount: { $sum: '$wholesaleAmount' },
+          // 总结算金额
+          totalStoreAmount: { $sum: '$storeSettleAmount' },
+          // 平均批发单价
+          avgWholesalePrice: { $avg: '$wholesalePrice' },
+          // 最高批发单价
+          maxWholesalePrice: { $max: '$wholesalePrice' },
+          // 最低批发单价
+          minWholesalePrice: { $min: '$wholesalePrice' },
+          // 单价变化范围
+          priceRange: {
+            $subtract: [
+              { $max: '$wholesalePrice' },
+              { $min: '$wholesalePrice' },
+            ],
+          },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          date: '$_id.date',
+          productCode: '$_id.productCode',
+          productName: '$_id.productName',
+          category: '$_id.category',
+          unit: '$_id.unit',
+          purchaseCount: 1,
+          totalQuantity: 1,
+          totalWholesaleAmount: {
+            $round: ['$totalWholesaleAmount', 2],
+          },
+          totalStoreAmount: {
+            $round: ['$totalStoreAmount', 2],
+          },
+          avgWholesalePrice: {
+            $round: [{ $ifNull: ['$avgWholesalePrice', 0] }, 2],
+          },
+          maxWholesalePrice: {
+            $round: [{ $ifNull: ['$maxWholesalePrice', 0] }, 2],
+          },
+          minWholesalePrice: {
+            $round: [{ $ifNull: ['$minWholesalePrice', 0] }, 2],
+          },
+          priceRange: {
+            $round: [{ $ifNull: ['$priceRange', 0] }, 2],
+          },
+          // 平均单价 = 总金额 / 总数量
+          avgPrice: {
+            $cond: {
+              if: { $gt: ['$totalQuantity', 0] },
+              then: {
+                $round: [
+                  { $divide: ['$totalWholesaleAmount', '$totalQuantity'] },
+                  2,
+                ],
+              },
+              else: 0,
+            },
+          },
+        },
+      },
+      {
+        $sort: {
+          date: 1 as 1 | -1,
+          productCode: 1 as 1 | -1,
+        },
+      },
+    ];
+
+    const data = await this.storeDeliveryItemModel.aggregate(pipeline).exec();
+
+    // 按日期分组汇总
+    const dateGroups: Record<
+      string,
+      {
+        date: string;
+        products: any[];
+        summary: {
+          productCount: number;
+          totalPurchaseCount: number;
+          totalQuantity: number;
+          totalWholesaleAmount: number;
+          totalStoreAmount: number;
+        };
+      }
+    > = {};
+
+    // 按商品分组，用于分析单价变化趋势
+    const productGroups: Record<
+      string,
+      {
+        productCode: string;
+        productName: string;
+        category?: string;
+        unit?: string;
+        purchases: Array<{
+          date: string;
+          quantity: number;
+          totalAmount: number;
+          avgPrice: number;
+          minPrice: number;
+          maxPrice: number;
+          priceRange: number;
+        }>;
+        summary: {
+          totalPurchaseCount: number;
+          totalQuantity: number;
+          totalWholesaleAmount: number;
+          priceChange: {
+            firstPrice: number;
+            lastPrice: number;
+            priceChange: number;
+            priceChangePercent: number;
+          };
+        };
+      }
+    > = {};
+
+    // 处理数据，按日期和商品分组
+    for (const item of data) {
+      const date = item.date;
+      const productCode = item.productCode;
+
+      // 按日期分组
+      if (!dateGroups[date]) {
+        dateGroups[date] = {
+          date,
+          products: [],
+          summary: {
+            productCount: 0,
+            totalPurchaseCount: 0,
+            totalQuantity: 0,
+            totalWholesaleAmount: 0,
+            totalStoreAmount: 0,
+          },
+        };
+      }
+      dateGroups[date].products.push(item);
+      dateGroups[date].summary.productCount++;
+      dateGroups[date].summary.totalPurchaseCount += item.purchaseCount || 0;
+      dateGroups[date].summary.totalQuantity += item.totalQuantity || 0;
+      dateGroups[date].summary.totalWholesaleAmount +=
+        item.totalWholesaleAmount || 0;
+      dateGroups[date].summary.totalStoreAmount += item.totalStoreAmount || 0;
+
+      // 按商品分组（用于分析单价变化）
+      if (!productGroups[productCode]) {
+        productGroups[productCode] = {
+          productCode,
+          productName: item.productName,
+          category: item.category,
+          unit: item.unit,
+          purchases: [],
+          summary: {
+            totalPurchaseCount: 0,
+            totalQuantity: 0,
+            totalWholesaleAmount: 0,
+            priceChange: {
+              firstPrice: 0,
+              lastPrice: 0,
+              priceChange: 0,
+              priceChangePercent: 0,
+            },
+          },
+        };
+      }
+      productGroups[productCode].purchases.push({
+        date: item.date,
+        quantity: item.totalQuantity,
+        totalAmount: item.totalWholesaleAmount,
+        avgPrice: item.avgPrice,
+        minPrice: item.minWholesalePrice,
+        maxPrice: item.maxWholesalePrice,
+        priceRange: item.priceRange,
+      });
+      productGroups[productCode].summary.totalPurchaseCount +=
+        item.purchaseCount || 0;
+      productGroups[productCode].summary.totalQuantity +=
+        item.totalQuantity || 0;
+      productGroups[productCode].summary.totalWholesaleAmount +=
+        item.totalWholesaleAmount || 0;
+    }
+
+    // 计算每个商品的单价变化
+    for (const productCode in productGroups) {
+      const product = productGroups[productCode];
+      if (product.purchases.length > 0) {
+        // 按日期排序
+        product.purchases.sort((a, b) => a.date.localeCompare(b.date));
+
+        const firstPurchase = product.purchases[0];
+        const lastPurchase = product.purchases[product.purchases.length - 1];
+
+        product.summary.priceChange.firstPrice = firstPurchase.avgPrice;
+        product.summary.priceChange.lastPrice = lastPurchase.avgPrice;
+        product.summary.priceChange.priceChange =
+          lastPurchase.avgPrice - firstPurchase.avgPrice;
+        product.summary.priceChange.priceChangePercent =
+          firstPurchase.avgPrice > 0
+            ? Number(
+                (
+                  ((lastPurchase.avgPrice - firstPurchase.avgPrice) /
+                    firstPurchase.avgPrice) *
+                  100
+                ).toFixed(2),
+              )
+            : 0;
+      }
+    }
+
+    // 转换为数组格式
+    const dateGroupsArray = Object.values(dateGroups).sort((a, b) =>
+      a.date.localeCompare(b.date),
+    );
+    const productGroupsArray = Object.values(productGroups).sort((a, b) =>
+      a.productCode.localeCompare(b.productCode),
+    );
+
+    // 计算总体汇总
+    const overallSummary = {
+      dateRange: {
+        startDate: params.startDate || '',
+        endDate: params.endDate || '',
+      },
+      totalDays: dateGroupsArray.length,
+      totalProducts: productGroupsArray.length,
+      totalPurchaseCount: dateGroupsArray.reduce(
+        (sum, day) => sum + day.summary.totalPurchaseCount,
+        0,
+      ),
+      totalQuantity: dateGroupsArray.reduce(
+        (sum, day) => sum + day.summary.totalQuantity,
+        0,
+      ),
+      totalWholesaleAmount: Number(
+        dateGroupsArray
+          .reduce((sum, day) => sum + day.summary.totalWholesaleAmount, 0)
+          .toFixed(2),
+      ),
+      totalStoreAmount: Number(
+        dateGroupsArray
+          .reduce((sum, day) => sum + day.summary.totalStoreAmount, 0)
+          .toFixed(2),
+      ),
+    };
+
+    return {
+      // 按日期分组的数据
+      byDate: dateGroupsArray,
+      // 按商品分组的数据（包含单价变化趋势）
+      byProduct: productGroupsArray,
+      // 总体汇总
+      summary: overallSummary,
+    };
+  }
+
+  /**
    * 调试方法：查看门店的所有数据
    */
   async debugStoreData(storeId: string) {

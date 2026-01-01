@@ -12,7 +12,3 @@ import { Sales, SalesSchema } from '../sales/schemas/sale.schema';
   providers: [AnalyticsService],
 })
 export class AnalyticsModule {}
-
-
-
-

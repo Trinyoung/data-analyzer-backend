@@ -1,0 +1,106 @@
+{
+  "url": "https://waimaie.meituan.com/gw/api/unified/r/order/list/page/history",
+  "method": "POST",
+  "queryParams": {
+    "region_id": "1000320500",
+    "region_version": "1739423915",
+    "yodaReady": "h5",
+    "csecplatform": "4",
+    "csecversion": "4.1.1",
+    "mtgsig": {
+      "a1": "1.2",
+      "a2": 1767279599127,
+      "a3": "3223v99w63w45uzwzuy76u50422013zx804u588zy24979580ww99v81",
+      "a5": "heGA4tMG2QMYLN1pxCwwLlD6QosOi3GbUXNZElVz7oGo08eZ5ePA6VqgVFWhgZfMsu4wv0cXEQcjg7AOTBDgw98GiI==",
+      "a6": "hs1.6zVZMb0pBWJRz2VtMQi/nFaecuhKOvp0ampadPhFIJOXz2gYlQr288HylqQ6wWE/bK+C6T4iv7gsOZAoTIswvkRD91Ics77B8mzmA+p3otolNLpuXcqvuqc9nnKvNZsXS",
+      "a8": "1fb5aa90ca891785faf6cc5a62cec1a5",
+      "a9": "4.1.1,7,128",
+      "a10": "fa",
+      "x0": 4,
+      "d1": "9a1afa22c2785203b422102b5862a83f"
+    }
+  },
+  "headers": {
+    "Accept": "application/json, text/plain, */*",
+    "Accept-Language": "zh-CN",
+    "Connection": "keep-alive",
+    "Content-Type": "application/x-www-form-urlencoded",
+    "Cookie": "_lxsdk_cuid=195f411ba64c8-0755f13c86ae99-47104a5c-144000-195f411ba64c8; device_uuid=!d59432c7-2aa3-4162-bfe3-656a5a80a52a; uuid_update=true; pushToken=0j9Rz7LnZMUelR3FjritL73oUIFK6NV7BpEWorqxAMZ8*; _lxsdk=!d59432c7-2aa3-4162-bfe3-656a5a80a52a; acctId=223619379; token=0pWeg9vHXbocBi7UlZ0kuDQ-1ohq9_MmBuFVE8DwwJiQ*; brandId=-1; wmPoiId=26595393; city_id=320500; isChain=0; existBrandPoi=true; ignore_set_router_proxy=false; region_id=1000320500; region_version=1739423915; newCategory=false; bsid=P7JDrNjuuJ3EyDGp5Ok3CpoTJojdUDjJ42fErduzk39TRx7GWB7UdfCYRG1mK5GXz_fcZXdgGfbtfTLeVVFcAg; city_location_id=320500; location_id=320583; cityId=310100; provinceId=310000; scIndex=0; set_info_single={\"regionIdForSingle\":\"1000320500\",\"regionVersionForSingle\":1739423915}; set_info={\"wmPoiId\":\"26595393\",\"region_id\":\"1000320500\",\"region_version\":1739423915}; com.sankuai.banmafe.business.order_random=_26.2025; WEBDFPID=3223v99w63w45uzwzuy76u50422013zx804u588zy24979580ww99v81-1767346820913-1757042167035GIEYEWIfd79fef3d01d5e9aadc18ccd4d0c95074622; utm_source_rg=AM%1cQ5a5a%639; wpush_server_url=wss://wpush.meituan.com; isOfflineSelfOpen=0; setPrivacyTime=1_20260101; logan_session_token=vc5ol9zaow1tsl47s5y2; shopCategory=food; _lxsdk_s=19b79e1623c-b7f-9e2-b53||99",
+    "Origin": "https://waimaie.meituan.com",
+    "Referer": "https://waimaie.meituan.com/new_fe/orderbusiness",
+    "Sec-Fetch-Dest": "empty",
+    "Sec-Fetch-Mode": "cors",
+    "Sec-Fetch-Site": "same-origin",
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) waimaie_client_v5/5.0.10 Chrome/108.0.5359.215 Electron/22.3.1 Safari/537.36 nw/5.0.10 MeituanWaimai/5.0.10",
+    "sec-ch-ua": "\"Not?A_Brand\";v=\"8\", \"Chromium\";v=\"108\"",
+    "sec-ch-ua-mobile": "?0",
+    "sec-ch-ua-platform": "\"Windows\""
+  },
+  "cookies": {
+    "_lxsdk_cuid": "195f411ba64c8-0755f13c86ae99-47104a5c-144000-195f411ba64c8",
+    "device_uuid": "!d59432c7-2aa3-4162-bfe3-656a5a80a52a",
+    "uuid_update": "true",
+    "pushToken": "0j9Rz7LnZMUelR3FjritL73oUIFK6NV7BpEWorqxAMZ8*",
+    "_lxsdk": "!d59432c7-2aa3-4162-bfe3-656a5a80a52a",
+    "acctId": "223619379",
+    "token": "0pWeg9vHXbocBi7UlZ0kuDQ-1ohq9_MmBuFVE8DwwJiQ*",
+    "brandId": "-1",
+    "wmPoiId": "26595393",
+    "city_id": "320500",
+    "isChain": "0",
+    "existBrandPoi": "true",
+    "ignore_set_router_proxy": "false",
+    "region_id": "1000320500",
+    "region_version": "1739423915",
+    "newCategory": "false",
+    "bsid": "P7JDrNjuuJ3EyDGp5Ok3CpoTJojdUDjJ42fErduzk39TRx7GWB7UdfCYRG1mK5GXz_fcZXdgGfbtfTLeVVFcAg",
+    "city_location_id": "320500",
+    "location_id": "320583",
+    "cityId": "310100",
+    "provinceId": "310000",
+    "scIndex": "0",
+    "set_info_single": {
+      "regionIdForSingle": "1000320500",
+      "regionVersionForSingle": 1739423915
+    },
+    "set_info": {
+      "wmPoiId": "26595393",
+      "region_id": "1000320500",
+      "region_version": 1739423915
+    },
+    "com.sankuai.banmafe.business.order_random": "_26.2025",
+    "WEBDFPID": "3223v99w63w45uzwzuy76u50422013zx804u588zy24979580ww99v81-1767346820913-1757042167035GIEYEWIfd79fef3d01d5e9aadc18ccd4d0c95074622",
+    "utm_source_rg": "AM%1cQ5a5a%639",
+    "wpush_server_url": "wss://wpush.meituan.com",
+    "isOfflineSelfOpen": "0",
+    "setPrivacyTime": "1_20260101",
+    "logan_session_token": "vc5ol9zaow1tsl47s5y2",
+    "shopCategory": "food",
+    "_lxsdk_s": "19b79e1623c-b7f-9e2-b53||99"
+  },
+  "body": {
+    "tag": "allOrder",
+    "pageParam": {
+      "pageSize": 10,
+      "pageNum": 1,
+      "sort": 0,
+      "nextLabel": "",
+      "lastLabel": "",
+      "direction": 0
+    },
+    "extParam": {
+      "phfRollback": 0,
+      "searchTag": -1
+    },
+    "startDate": "2026-01-01",
+    "endDate": "2026-01-01"
+  },
+  "description": "美团外卖商家端 - 历史订单列表查询接口",
+  "notes": {
+    "endpoint": "订单历史列表分页查询",
+    "requestType": "POST",
+    "contentType": "application/x-www-form-urlencoded",
+    "dateRange": "查询 2026-01-01 当天的订单",
+    "pagination": "每页10条，第1页"
+  }
+}

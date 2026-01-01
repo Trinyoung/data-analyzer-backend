@@ -9,7 +9,3 @@ export class UploadExcelDto {
   @IsOptional()
   storeId?: string;
 }
-
-
-
-

@@ -264,4 +264,138 @@ export class StoreController {
       groupBy,
     });
   }
+
+  /**
+   * 按时间统计进货记录：进货量和平均单价
+   * GET /store/delivery-items/statistics
+   *
+   * 查询参数：
+   * - storeId: 门店ID（必填）
+   * - startDate: 开始日期，格式：2025-11-01（必填）
+   * - endDate: 结束日期，格式：2025-11-30（必填）
+   * - channel: 渠道ID（可选）
+   *
+   * 返回按日期分组的统计数据：
+   * - date: 日期
+   * - quantity: 进货量（数量总和）
+   * - avgPrice: 平均单价（总金额/总数量）
+   * - totalAmount: 总批发金额
+   * - itemCount: 记录数
+   */
+  @Get('delivery-items/statistics')
+  async getDeliveryItemsStatistics(
+    @Query('storeId') storeId: string,
+    @Query('startDate') startDate: string,
+    @Query('endDate') endDate: string,
+    @Query('channel') channel?: string,
+  ) {
+    if (!storeId || !startDate || !endDate) {
+      throw new HttpException(
+        'storeId、startDate、endDate 参数必填',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    return this.storeService.getDeliveryItemsStatisticsByDate({
+      storeId,
+      startDate,
+      endDate,
+      channel,
+    });
+  }
+
+  /**
+   * 统计各种商品的进货情况
+   * GET /store/delivery-items/product-statistics
+   *
+   * 查询参数：
+   * - storeId: 门店ID（可选，不传则统计所有门店）
+   * - startDate: 开始日期，格式：2025-11-01（可选）
+   * - endDate: 结束日期，格式：2025-11-30（可选）
+   * - category: 商品分类（可选）
+   * - channel: 渠道ID（可选）
+   *
+   * 返回按商品分组的进货统计：
+   * - productCode: 商品编码
+   * - productName: 商品名称
+   * - category: 商品分类
+   * - unit: 单位
+   * - purchaseCount: 进货次数
+   * - totalQuantity: 总进货量
+   * - totalWholesaleAmount: 总批发金额
+   * - totalStoreAmount: 总结算金额
+   * - totalFreightAmount: 总运费
+   * - avgPrice: 平均单价（总金额/总数量）
+   * - avgWholesalePrice: 平均批发单价
+   * - maxWholesalePrice: 最高批发单价
+   * - minWholesalePrice: 最低批发单价
+   * - lastPurchaseDate: 最近进货日期
+   *
+   * summary 汇总信息：
+   * - productCount: 商品种类数
+   * - totalPurchaseCount: 总进货次数
+   * - totalQuantity: 总进货量
+   * - totalWholesaleAmount: 商品总额（总批发金额）
+   * - totalStoreAmount: 总结算金额
+   * - totalFreightAmount: 总运费
+   * - overallAvgPrice: 总体平均单价
+   */
+  @Get('delivery-items/product-statistics')
+  async getProductPurchaseStatistics(
+    @Query('storeId') storeId?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+    @Query('category') category?: string,
+    @Query('channel') channel?: string,
+  ) {
+    return this.storeService.getProductPurchaseStatistics({
+      storeId,
+      startDate,
+      endDate,
+      category,
+      channel,
+    });
+  }
+
+  /**
+   * 根据日期汇总所有商品的进货情况
+   * GET /store/delivery-items/purchase-by-date
+   *
+   * 查询参数：
+   * - storeId: 门店ID（可选，不传则统计所有门店）
+   * - startDate: 开始日期，格式：2025-11-01（可选）
+   * - endDate: 结束日期，格式：2025-11-30（可选）
+   * - category: 商品分类（可选）
+   * - channel: 渠道ID（可选）
+   * - productCode: 商品编码（可选，用于筛选特定商品）
+   *
+   * 返回数据包含三部分：
+   * 1. byDate: 按日期分组的数据，每天包含所有商品的进货情况
+   * 2. byProduct: 按商品分组的数据，每个商品包含每日进货情况和单价变化趋势
+   * 3. summary: 总体汇总信息
+   *
+   * 每个商品的单价变化信息包括：
+   * - firstPrice: 首次进货单价
+   * - lastPrice: 最近进货单价
+   * - priceChange: 单价变化金额
+   * - priceChangePercent: 单价变化百分比
+   */
+  @Get('delivery-items/purchase-by-date')
+  async getProductPurchaseByDate(
+    @Query('storeId') storeId?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+    @Query('category') category?: string,
+    @Query('channel') channel?: string,
+    @Query('productCode') productCode?: string,
+  ) {
+    return this.storeService.getProductPurchaseByDate({
+      storeId,
+      startDate,
+      endDate,
+      category,
+      channel,
+      productCode,
+    });
+  }
 }

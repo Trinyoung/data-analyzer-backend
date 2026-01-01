@@ -53,7 +53,3 @@ export const SalesSchema = SchemaFactory.createForClass(Sales);
 SalesSchema.index({ platform: 1, orderDate: -1 });
 SalesSchema.index({ productId: 1 });
 SalesSchema.index({ storeName: 1 });
-
-
-
-

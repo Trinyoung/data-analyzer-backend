@@ -10,6 +10,8 @@ import { OrderModule } from './order/order.module';
 import { ChannelModule } from './channel/channel.module';
 import { DataUploadModule } from './data-upload/data-upload.module';
 import { AnalyticsModule } from './analytics/analytics.module';
+import { AiImportModule } from './ai-import/ai-import.module';
+import { MeituanSyncModule } from './meituan-sync/meituan-sync.module';
 
 @Module({
   imports: [
@@ -22,6 +24,8 @@ import { AnalyticsModule } from './analytics/analytics.module';
     ChannelModule,
     DataUploadModule,
     AnalyticsModule,
+    AiImportModule,
+    MeituanSyncModule,
   ],
   controllers: [AppController],
   providers: [AppService],
