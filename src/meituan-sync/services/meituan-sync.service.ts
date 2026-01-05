@@ -2,7 +2,10 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import axios, { AxiosRequestConfig } from 'axios';
-import { SyncConfig, SyncConfigDocument } from '../schemas/sync-config.schema';
+import {
+  MeituanSyncConfig,
+  MeituanSyncConfigDocument,
+} from '../schemas/sync-config.schema';
 import { FailedTask, FailedTaskDocument } from '../schemas/failed-task.schema';
 import {
   MeituanOrder,
@@ -16,8 +19,8 @@ export class MeituanSyncService {
   private readonly MAX_RETRY_COUNT = 5;
 
   constructor(
-    @InjectModel(SyncConfig.name)
-    private syncConfigModel: Model<SyncConfigDocument>,
+    @InjectModel(MeituanSyncConfig.name)
+    private syncConfigModel: Model<MeituanSyncConfigDocument>,
     @InjectModel(FailedTask.name)
     private failedTaskModel: Model<FailedTaskDocument>,
     @InjectModel(MeituanOrder.name)
@@ -185,6 +188,19 @@ export class MeituanSyncService {
 
     if (dataRaw) {
       // 解析URL编码的表单数据
+      // 定义需要忽略的日期参数（这些参数会在同步时自动使用当天日期）
+      const dateParamKeys = [
+        'startDate',
+        'endDate',
+        'orderStartTime',
+        'orderEndTime',
+        'startTime',
+        'endTime',
+        'beginTime',
+        'beginDate',
+        'endDate',
+      ];
+
       dataRaw.split('&').forEach((param) => {
         const equalIndex = param.indexOf('=');
         if (equalIndex > 0) {
@@ -192,6 +208,17 @@ export class MeituanSyncService {
           const value = param.substring(equalIndex + 1);
           const decodedKey = decodeURIComponent(key);
           const decodedValue = decodeURIComponent(value);
+
+          // 忽略日期参数（这些参数会在同步时自动使用当天日期）
+          if (
+            dateParamKeys.some((dateKey) =>
+              decodedKey.toLowerCase().includes(dateKey.toLowerCase()),
+            )
+          ) {
+            this.logger.log(`忽略日期参数: ${decodedKey} = ${decodedValue}`);
+            return; // 跳过这个参数
+          }
+
           // 尝试解析JSON值
           try {
             bodyParams[decodedKey] = JSON.parse(decodedValue);
@@ -220,7 +247,7 @@ export class MeituanSyncService {
   async updateSyncConfig(
     name: string,
     curlCommand: string,
-  ): Promise<SyncConfigDocument> {
+  ): Promise<MeituanSyncConfigDocument> {
     try {
       const parsed = this.parseCurlCommand(curlCommand);
 
@@ -280,7 +307,7 @@ export class MeituanSyncService {
    */
   async getSyncConfig(
     name: string = 'default',
-  ): Promise<SyncConfigDocument | null> {
+  ): Promise<MeituanSyncConfigDocument | null> {
     const config = await this.syncConfigModel
       .findOne({ name, isActive: true })
       .exec();
@@ -455,7 +482,10 @@ export class MeituanSyncService {
   /**
    * 调用美团接口获取订单数据
    */
-  async fetchOrderData(config: SyncConfigDocument, date: string): Promise<any> {
+  async fetchOrderData(
+    config: MeituanSyncConfigDocument,
+    date: string,
+  ): Promise<any> {
     // 构建URL
     // 如果config.url已经包含查询参数，new URL()会自动解析
     // 如果config.url不包含查询参数，我们需要手动添加
@@ -486,8 +516,19 @@ export class MeituanSyncService {
     });
 
     // 更新日期参数
+    // 注意：即使日期参数在解析时被忽略，我们也需要在发送请求时添加它们
     const bodyParams = { ...config.bodyParams };
-    if (bodyParams?.startDate) {
+    
+    // 如果 bodyParams 中有其他参数（说明这是一个需要 body 的请求），
+    // 并且原始 curl 命令中可能有日期参数（被忽略的），则添加日期参数
+    // 对于美团订单列表接口，通常需要 startDate 和 endDate
+    if (Object.keys(bodyParams).length > 0) {
+      // 检查是否有其他日期相关的参数，如果有，说明原始请求可能需要日期参数
+      // 或者直接添加日期参数（美团订单列表接口通常需要）
+      bodyParams.startDate = date;
+      bodyParams.endDate = date;
+    } else if (bodyParams?.startDate) {
+      // 如果 bodyParams 中已经有 startDate，更新它
       bodyParams.startDate = date;
     }
     if (bodyParams?.endDate) {

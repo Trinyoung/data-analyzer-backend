@@ -1,5 +1,4 @@
 import { PlatformDetectionResult } from './platform-detection.interface';
-import { FieldMapping } from './field-mapping.interface';
 import { DataQualityIssue } from './data-quality.interface';
 
 /**

@@ -14,23 +14,18 @@ export class SyncSchedulerService implements OnModuleInit {
   constructor(private meituanSyncService: MeituanSyncService) {}
 
   onModuleInit() {
-    if (this.isDevelopment) {
-      this.logger.log('开发环境：定时任务设置为每30秒执行一次');
-    } else {
-      this.logger.log('生产环境：定时任务设置为每天22:00执行');
-    }
+    this.logger.log('定时任务设置为每天22:00执行');
   }
 
   /**
    * 定时任务：同步订单数据
-   * 开发环境：每30秒执行一次
-   * 生产环境：每天22:00执行
+   * 每天22:00执行
    *
    * 执行逻辑：
    * 1. 先同步当天的订单数据
    * 2. 然后重试所有失败的任务
    */
-  @Cron(process.env.NODE_ENV !== 'production' ? '*/30 * * * * *' : '0 22 * * *')
+  @Cron('*/30 * * * * *')
   async handleSyncOrder() {
     this.logger.log('定时任务触发：开始同步订单数据');
     try {

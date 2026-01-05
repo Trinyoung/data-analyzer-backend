@@ -5,7 +5,10 @@ import { MeituanSyncController } from './meituan-sync.controller';
 import { MeituanSyncService } from './services/meituan-sync.service';
 import { SyncSchedulerService } from './services/sync-scheduler.service';
 import { SseService } from './services/sse.service';
-import { SyncConfig, SyncConfigSchema } from './schemas/sync-config.schema';
+import {
+  MeituanSyncConfig,
+  MeituanSyncConfigSchema,
+} from './schemas/sync-config.schema';
 import { FailedTask, FailedTaskSchema } from './schemas/failed-task.schema';
 import {
   MeituanOrder,
@@ -16,7 +19,7 @@ import {
   imports: [
     ScheduleModule.forRoot(),
     MongooseModule.forFeature([
-      { name: SyncConfig.name, schema: SyncConfigSchema },
+      { name: MeituanSyncConfig.name, schema: MeituanSyncConfigSchema },
       { name: FailedTask.name, schema: FailedTaskSchema },
       { name: MeituanOrder.name, schema: MeituanOrderSchema },
     ]),

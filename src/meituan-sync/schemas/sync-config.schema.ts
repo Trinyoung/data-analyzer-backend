@@ -1,7 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
 
-export type SyncConfigDocument = SyncConfig & Document;
+export type MeituanSyncConfigDocument = MeituanSyncConfig & Document;
 
 /**
  * 美团订单同步配置 Schema
@@ -11,7 +11,7 @@ export type SyncConfigDocument = SyncConfig & Document;
   timestamps: true,
   collection: 'meituan_sync_configs',
 })
-export class SyncConfig {
+export class MeituanSyncConfig {
   /** 配置名称（用于区分不同门店或配置） */
   @Prop({ required: true, default: 'default' })
   name: string;
@@ -45,4 +45,5 @@ export class SyncConfig {
   remark?: string;
 }
 
-export const SyncConfigSchema = SchemaFactory.createForClass(SyncConfig);
+export const MeituanSyncConfigSchema =
+  SchemaFactory.createForClass(MeituanSyncConfig);

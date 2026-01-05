@@ -12,6 +12,8 @@ import { DataUploadModule } from './data-upload/data-upload.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { AiImportModule } from './ai-import/ai-import.module';
 import { MeituanSyncModule } from './meituan-sync/meituan-sync.module';
+import { JdSyncModule } from './jd-sync/jd-sync.module';
+import { ElemeSyncModule } from './eleme-sync/eleme-sync.module';
 
 @Module({
   imports: [
@@ -26,6 +28,8 @@ import { MeituanSyncModule } from './meituan-sync/meituan-sync.module';
     AnalyticsModule,
     AiImportModule,
     MeituanSyncModule,
+    JdSyncModule,
+    ElemeSyncModule,
   ],
   controllers: [AppController],
   providers: [AppService],

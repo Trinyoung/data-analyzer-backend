@@ -4,7 +4,9 @@ import { UpdateSaleDto } from './dto/update-sale.dto';
 
 @Injectable()
 export class SalesService {
-  create(createSaleDto: CreateSaleDto) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  create(_createSaleDto: CreateSaleDto) {
+    // TODO: Implement sale creation logic
     return 'This action adds a new sale';
   }
 
@@ -16,7 +18,9 @@ export class SalesService {
     return `This action returns a #${id} sale`;
   }
 
-  update(id: number, updateSaleDto: UpdateSaleDto) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  update(id: number, _updateSaleDto: UpdateSaleDto) {
+    // TODO: Implement sale update logic
     return `This action updates a #${id} sale`;
   }
 
