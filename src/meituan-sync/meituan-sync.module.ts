@@ -14,6 +14,10 @@ import {
   MeituanOrder,
   MeituanOrderSchema,
 } from './schemas/meituan-order.schema';
+import {
+  MeituanOrderDetail,
+  MeituanOrderDetailSchema,
+} from './schemas/meituan-order-detail.schema';
 
 @Module({
   imports: [
@@ -22,6 +26,7 @@ import {
       { name: MeituanSyncConfig.name, schema: MeituanSyncConfigSchema },
       { name: FailedTask.name, schema: FailedTaskSchema },
       { name: MeituanOrder.name, schema: MeituanOrderSchema },
+      { name: MeituanOrderDetail.name, schema: MeituanOrderDetailSchema },
     ]),
   ],
   controllers: [MeituanSyncController],

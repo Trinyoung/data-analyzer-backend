@@ -2,6 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import axios, { AxiosRequestConfig } from 'axios';
+import * as fs from 'fs';
+import * as path from 'path';
 import {
   JdSyncConfig,
   JdSyncConfigDocument,
@@ -362,12 +364,20 @@ export class JdSyncService {
 
   /**
    * 调用京东接口获取单页订单数据
+   * @param config 同步配置
+   * @param date 日期（单日查询时使用，会同时作为开始和结束日期）
+   * @param pageNo 页码
+   * @param pageSize 每页大小
+   * @param startDate 开始日期（可选，用于跨天查询）
+   * @param endDate 结束日期（可选，用于跨天查询）
    */
   async fetchOrderDataPage(
     config: JdSyncConfigDocument,
     date: string,
     pageNo: number = 1,
     pageSize: number = 100,
+    startDate?: string,
+    endDate?: string,
   ): Promise<any> {
     let url: URL;
     try {
@@ -395,12 +405,13 @@ export class JdSyncService {
 
     // 更新日期参数（京东API使用 orderStartTimeBegin 和 orderStartTimeEnd）
     // 注意：只有API需要日期参数时才更新（如pcAllOrderListQuery），pcTodayOrderListQuery不需要日期参数
+    // 支持跨天查询：如果提供了startDate和endDate，使用它们；否则使用date作为单日查询
     const bodyParams = { ...config.bodyParams };
     if (bodyParams && 'orderStartTimeBegin' in bodyParams) {
-      bodyParams.orderStartTimeBegin = date;
+      bodyParams.orderStartTimeBegin = startDate || date;
     }
     if (bodyParams && 'orderStartTimeEnd' in bodyParams) {
-      bodyParams.orderStartTimeEnd = date;
+      bodyParams.orderStartTimeEnd = endDate || date;
     }
 
     // 更新分页参数
@@ -501,10 +512,16 @@ export class JdSyncService {
 
   /**
    * 调用京东接口获取所有订单数据（支持分页）
+   * @param config 同步配置
+   * @param date 日期（单日查询时使用）
+   * @param startDate 开始日期（可选，用于跨天查询）
+   * @param endDate 结束日期（可选，用于跨天查询）
    */
   async fetchOrderData(
     config: JdSyncConfigDocument,
     date: string,
+    startDate?: string,
+    endDate?: string,
   ): Promise<any> {
     const allOrders: any[] = [];
     let pageNo = 1;
@@ -530,6 +547,8 @@ export class JdSyncService {
           date,
           pageNo,
           pageSize,
+          startDate,
+          endDate,
         );
 
         if (!responseData) {
@@ -663,16 +682,25 @@ export class JdSyncService {
     orders: any[],
     date: string,
     configId: string,
-  ): Promise<void> {
+  ): Promise<{
+    savedCount: number;
+    skippedCount: number;
+    errorCount: number;
+  }> {
     if (!Array.isArray(orders) || orders.length === 0) {
       this.logger.warn(`日期 ${date} 没有订单数据`);
       return;
     }
 
     this.logger.log(`开始保存 ${orders.length} 条订单数据到数据库`);
-    this.logger.debug(
-      `第一条订单数据结构示例: ${JSON.stringify(orders[0], null, 2).substring(0, 500)}`,
-    );
+    this.logger.log(`同步日期参数 date: ${date}`);
+
+    // 打印第一条订单的完整结构，用于调试
+    if (orders.length > 0) {
+      this.logger.log(`=== 第一条订单完整数据结构 ===`);
+      this.logger.log(JSON.stringify(orders[0], null, 2));
+      this.logger.log(`=== 订单数据结构结束 ===`);
+    }
 
     // 记录所有要保存的订单ID
     const allOrderIdsToSave = orders.map((order) => {
@@ -740,22 +768,56 @@ export class JdSyncService {
           continue;
         }
 
-        // 提取订单时间（从basicVo或订单顶层）
-        const orderTime = basicVo.orderTime
-          ? new Date(basicVo.orderTime)
-          : basicVo.createTime
-            ? new Date(basicVo.createTime)
-            : basicVo.orderStartTime
-              ? new Date(basicVo.orderStartTime)
-              : order.orderTime
-                ? new Date(order.orderTime)
-                : order.createTime
-                  ? new Date(order.createTime)
-                  : order.orderStartTime
-                    ? new Date(order.orderStartTime)
-                    : new Date(date);
+        // 提取订单时间（下单时间）
+        // 根据京东订单数据结构，下单时间在 overviewVo.orderDescList[1] 中
+        // 格式示例："01-15 19:41下单"
+        const overviewVo = order.overviewVo || {};
+        const orderDescList = overviewVo.orderDescList || [];
+        let orderTime: Date;
 
-        // 提取门店信息（从basicVo或订单顶层）
+        // 从 orderDescList 中查找包含"下单"的条目
+        const orderDateDesc = orderDescList.find((desc: string) =>
+          desc.includes('下单'),
+        );
+
+        if (orderDateDesc) {
+          // 解析下单时间描述，例如："01-15 19:41下单"
+          orderTime = this.parseJdTimeFromDesc(orderDateDesc);
+          this.logger.debug(
+            `订单 ${orderIdStr} 从overviewVo解析下单时间: ${orderDateDesc} -> ${orderTime.toISOString()}`,
+          );
+        } else {
+          // 如果找不到，尝试从其他字段获取（向后兼容）
+          const orderTimeValue =
+            basicVo.orderTime ||
+            basicVo.createTime ||
+            basicVo.orderStartTime ||
+            basicVo.orderCreateTime ||
+            basicVo.orderDate ||
+            basicVo.createDate ||
+            order.orderTime ||
+            order.createTime ||
+            order.orderStartTime ||
+            order.orderCreateTime ||
+            order.orderDate ||
+            order.createDate;
+
+          if (orderTimeValue) {
+            orderTime = new Date(orderTimeValue);
+            this.logger.debug(
+              `订单 ${orderIdStr} 使用备用时间字段: ${orderTimeValue}`,
+            );
+          } else {
+            // 最后使用同步日期
+            orderTime = new Date(date + 'T00:00:00.000Z');
+            this.logger.warn(
+              `订单 ${orderIdStr} 未找到时间字段，将使用同步日期 ${date}。` +
+                `overviewVo.orderDescList: ${JSON.stringify(orderDescList)}`,
+            );
+          }
+        }
+
+        // 提取门店信息
         const storeId =
           basicVo.stationNo?.toString() ||
           basicVo.stationId?.toString() ||
@@ -764,57 +826,87 @@ export class JdSyncService {
           order.stationId?.toString() ||
           order.storeId?.toString();
 
-        const storeName =
-          basicVo.stationName ||
-          basicVo.storeName ||
-          order.stationName ||
-          order.storeName ||
-          '未知门店';
+        // 从 overviewVo.orderDescList[0] 提取门店名称
+        // 格式："所属门店：苏州市 渝拌川重庆凉拌菜（湖滨花园店）"
+        let storeName = '未知门店';
+        if (orderDescList.length > 0) {
+          const storeInfo = orderDescList[0];
+          if (
+            storeInfo &&
+            typeof storeInfo === 'string' &&
+            storeInfo.includes('所属门店：')
+          ) {
+            storeName = storeInfo.replace('所属门店：', '').trim();
+          }
+        }
+        // 如果从orderDescList提取失败，尝试其他字段
+        if (storeName === '未知门店') {
+          storeName =
+            basicVo.stationName ||
+            basicVo.storeName ||
+            order.stationName ||
+            order.storeName ||
+            '未知门店';
+        }
 
-        // 提取订单状态（从basicVo或订单顶层）
+        // 提取订单状态（从basicVo.orderStatusText和orderStatus）
         const status =
+          basicVo.orderStatusText?.toString() ||
           basicVo.orderStatus?.toString() ||
           basicVo.status?.toString() ||
+          order.orderStatusText?.toString() ||
           order.orderStatus?.toString() ||
           order.status?.toString() ||
           '未知状态';
 
-        // 提取金额信息（从basicVo或订单顶层，或从chargeInfo等）
+        // 提取金额信息（从feeVo中提取）
+        const feeVo = order.feeVo || {};
         const chargeInfo = order.chargeInfo || {};
-        const amount =
-          basicVo.orderAmount ||
-          basicVo.totalAmount ||
-          basicVo.amount ||
-          chargeInfo.orderAmount ||
-          chargeInfo.totalAmount ||
-          order.orderAmount ||
-          order.totalAmount ||
-          order.amount ||
-          0;
-
-        const actualAmount =
-          basicVo.payAmount ||
-          basicVo.actualAmount ||
-          basicVo.paidAmount ||
-          chargeInfo.payAmount ||
-          chargeInfo.actualAmount ||
-          chargeInfo.paidAmount ||
-          order.payAmount ||
-          order.actualAmount ||
-          order.paidAmount ||
-          amount;
+        
+        // 预计收入（商家实际到手金额）
+        const estimatedIncome = this.parseAmount(feeVo.estimatedAmount);
+        
+        // 商品优惠后金额
+        const discountedPrice = this.parseAmount(feeVo.discountedPrice);
+        
+        // 从feeDetailVoList中提取佣金和配送费
+        let commission = 0;
+        let deliveryFee = 0;
+        const feeDetailVoList = feeVo.feeDetailVoList || [];
+        for (const feeItem of feeDetailVoList) {
+          if (feeItem.name === '佣金') {
+            commission = Math.abs(this.parseAmount(feeItem.totalCount?.text));
+          } else if (feeItem.name === '配送服务费') {
+            deliveryFee = Math.abs(this.parseAmount(feeItem.totalCount?.text));
+          }
+        }
+        
+        // 订单金额（商品优惠后金额）
+        const amount = discountedPrice || estimatedIncome + commission + deliveryFee || 0;
+        
+        // 实付金额（预计收入，即商家实际到手）
+        const actualAmount = estimatedIncome || amount;
 
         // 提取更多信息
         const orderNo = basicVo.orderNo || order.orderNo;
         const statusCode = basicVo.orderStatus || basicVo.statusCode;
-        const createTime = basicVo.createTime
-          ? new Date(basicVo.createTime)
-          : basicVo.orderTime
-            ? new Date(basicVo.orderTime)
-            : orderTime;
-        const finishTime = basicVo.finishTime
-          ? new Date(basicVo.finishTime)
-          : undefined;
+
+        // 提取配送时间信息
+        const deliveryVo = order.deliveryVo || {};
+        const deliverList = deliveryVo.deliverList || [];
+        let finishTime: Date | undefined;
+
+        // 从配送时间轴中提取取餐时间和送达时间
+        for (const deliverItem of deliverList) {
+          if (deliverItem.desc === '骑手已送达' && deliverItem.time) {
+            finishTime = this.parseJdTime(deliverItem.time);
+          } else if (deliverItem.desc === '商家已接单' && deliverItem.time) {
+            // 商家已接单时间作为创建时间
+            orderTime = this.parseJdTime(deliverItem.time);
+          }
+        }
+
+        const createTime = orderTime;
 
         // 创建新订单记录
         const orderDoc = {
@@ -830,7 +922,8 @@ export class JdSyncService {
           createTime,
           finishTime,
           basicVo: basicVo, // 存储basicVo对象
-          chargeInfo: chargeInfo, // 存储chargeInfo对象
+          chargeInfo: chargeInfo, // 存储chargeInfo对象（向后兼容）
+          feeVo: feeVo, // 存储feeVo对象（新的费用信息）
           orderData: order, // 存储完整的订单数据
           syncConfigId: configId,
           syncedAt: new Date(),
@@ -845,7 +938,7 @@ export class JdSyncService {
         savedCount++;
         savedOrderIds.push(orderIdStr);
         this.logger.log(
-          `✓ 成功保存订单: ${orderIdStr}, 门店: ${storeName}, 金额: ${actualAmount}`,
+          `✓ 成功保存订单: ${orderIdStr}, 门店: ${storeName}, 金额: ${actualAmount}, orderDate: ${orderTime.toISOString()}`,
         );
       } catch (error: any) {
         errorCount++;
@@ -919,14 +1012,29 @@ export class JdSyncService {
         `提示：跳过了 ${skippedCount} 条订单（可能是重复数据或缺少orderId）`,
       );
     }
+
+    return {
+      savedCount,
+      skippedCount,
+      errorCount,
+    };
   }
 
   /**
    * 同步指定日期的订单数据
+   *
+   * 使用场景：
+   * 1. 定时任务：只传date参数，不传endDate，执行单日查询
+   * 2. 手动执行：可以传date和endDate参数，支持跨天查询
+   *
+   * @param date 日期（单日查询）或开始日期（跨天查询）
+   * @param configName 配置名称
+   * @param endDate 结束日期（可选，用于跨天查询。定时任务不传此参数）
    */
   async syncOrderByDate(
     date: string,
     configName: string = 'default',
+    endDate?: string,
   ): Promise<{
     success: boolean;
     message: string;
@@ -946,16 +1054,24 @@ export class JdSyncService {
     let lastError: any = null;
     let retryCount = 0;
 
+    // 计算日期范围字符串（在循环外声明，避免重复声明）
+    const dateRange = endDate ? `${date} 至 ${endDate}` : date;
+
     while (retryCount < this.MAX_RETRY_COUNT) {
       try {
         this.logger.log(
-          `开始同步日期 ${date} 的订单数据（尝试 ${retryCount + 1}/${this.MAX_RETRY_COUNT}）`,
+          `开始同步日期 ${dateRange} 的订单数据（尝试 ${retryCount + 1}/${this.MAX_RETRY_COUNT}）`,
         );
         this.sseService.sendInfo(
-          `正在同步日期 ${date} 的订单数据（尝试 ${retryCount + 1}/${this.MAX_RETRY_COUNT}）`,
+          `正在同步日期 ${dateRange} 的订单数据（尝试 ${retryCount + 1}/${this.MAX_RETRY_COUNT}）`,
         );
 
-        const responseData = await this.fetchOrderData(config, date);
+        const responseData = await this.fetchOrderData(
+          config,
+          date,
+          endDate ? date : undefined,
+          endDate,
+        );
 
         if (!responseData) {
           throw new Error('接口返回数据为空');
@@ -982,13 +1098,16 @@ export class JdSyncService {
           );
         }
 
+        // 保存订单数据时，使用开始日期作为标识
         await this.saveOrderData(orders, date, config._id.toString());
 
+        // 更新失败任务状态（使用开始日期）
         await this.failedTaskModel
           .updateMany({ date, configName }, { isResolved: true })
           .exec();
 
-        const successMsg = `日期 ${date} 的订单数据同步成功，共 ${orders.length} 条订单`;
+        // 使用之前声明的 dateRange 变量
+        const successMsg = `日期 ${dateRange} 的订单数据同步成功，共 ${orders.length} 条订单`;
         this.logger.log(successMsg);
         this.sseService.sendSuccess(successMsg, {
           date,
@@ -1122,25 +1241,243 @@ export class JdSyncService {
 
   /**
    * 同步当天的订单数据（定时任务调用）
-   * 注意：对于pcTodayOrderListQuery API，会自动查询今天的订单，不需要日期参数
+   * 注意：定时任务只使用单日查询，不传endDate参数
+   * 对于pcTodayOrderListQuery API，会自动查询今天的订单，不需要日期参数
    */
   async syncTodayOrders(configName: string = 'default'): Promise<void> {
     const today = new Date();
     const dateStr = today.toISOString().split('T')[0];
 
-    this.logger.log(`定时任务：开始同步今天的订单数据（日期：${dateStr}）`);
+    this.logger.log(
+      `定时任务：开始同步今天的订单数据（日期：${dateStr}，单日查询）`,
+    );
+    // 定时任务只传日期，不传endDate，确保是单日查询
     await this.syncOrderByDate(dateStr, configName);
   }
 
   /**
-   * 同步昨天的订单数据
+   * 同步昨天的订单数据（定时任务调用）
+   * 注意：定时任务只使用单日查询，不传endDate参数
    */
   async syncYesterdayOrders(configName: string = 'default'): Promise<void> {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
     const dateStr = yesterday.toISOString().split('T')[0];
 
-    this.logger.log(`定时任务：开始同步日期 ${dateStr} 的订单数据`);
+    this.logger.log(`定时任务：开始同步日期 ${dateStr} 的订单数据（单日查询）`);
+    // 定时任务只传日期，不传endDate，确保是单日查询
     await this.syncOrderByDate(dateStr, configName);
+  }
+
+  /**
+   * 解析京东时间字符串
+   * 格式："01-15 19:41" -> Date对象
+   * @param timeStr 时间字符串，格式：MM-dd HH:mm
+   * @returns Date对象
+   */
+  private parseJdTime(timeStr: string): Date {
+    if (!timeStr) {
+      return new Date();
+    }
+
+    // 提取年月日时分
+    // 格式："01-15 19:41"
+    const match = timeStr.match(/(\d{2})-(\d{2})\s+(\d{2}):(\d{2})/);
+    if (!match) {
+      this.logger.warn(`无法解析时间格式: ${timeStr}`);
+      return new Date();
+    }
+
+    const year = new Date().getFullYear();
+    const month = parseInt(match[1], 10) - 1; // 月份从0开始
+    const day = parseInt(match[2], 10);
+    const hour = parseInt(match[3], 10);
+    const minute = parseInt(match[4], 10);
+
+    // 京东订单时间是北京时间（UTC+8），需要转换为UTC时间存储
+    // 北京时间 = UTC + 8小时，所以 UTC = 北京时间 - 8小时
+    const beijingTimestamp = Date.UTC(year, month, day, hour, minute, 0);
+    const utcTimestamp = beijingTimestamp - 8 * 60 * 60 * 1000;
+    return new Date(utcTimestamp);
+  }
+
+  /**
+   * 解析金额字符串
+   * 格式："¥17.38" 或 "¥1.22" -> 数字
+   * @param amountStr 金额字符串
+   * @returns 数字
+   */
+  private parseAmount(amountStr: string | undefined): number {
+    if (!amountStr) {
+      return 0;
+    }
+    // 移除¥符号和空格，转换为数字
+    const cleaned = amountStr.replace(/[¥￥,\s]/g, '');
+    const parsed = parseFloat(cleaned);
+    return isNaN(parsed) ? 0 : parsed;
+  }
+
+  /**
+   * 从订单描述中解析下单时间
+   * 格式："01-15 19:41下单" -> Date对象
+   * @param desc 订单描述字符串
+   * @returns Date对象
+   */
+  private parseJdTimeFromDesc(desc: string): Date {
+    if (!desc) {
+      return new Date();
+    }
+
+    // 从描述中提取时间部分，例如："01-15 19:41下单" -> "01-15 19:41"
+    const match = desc.match(/(\d{2}-\d{2}\s+\d{2}:\d{2})/);
+    if (match) {
+      return this.parseJdTime(match[1]);
+    }
+
+    this.logger.warn(`无法从描述中解析时间: ${desc}`);
+    return new Date();
+  }
+
+  /**
+   * 从JSON文件导入订单数据到数据库
+   * @param filePath JSON文件路径（相对于项目根目录或绝对路径）
+   * @param configId 同步配置ID（可选，默认为 'json-import'）
+   * @param date 订单日期（可选，如果不提供则从订单数据中提取或使用当前日期）
+   * @returns 导入结果
+   */
+  async importOrdersFromJsonFile(
+    filePath: string,
+    configId: string = 'json-import',
+    date?: string,
+  ): Promise<{
+    success: boolean;
+    message: string;
+    data?: {
+      total: number;
+      saved: number;
+      skipped: number;
+      failed: number;
+    };
+  }> {
+    try {
+      // 解析文件路径
+      let absolutePath: string;
+      if (path.isAbsolute(filePath)) {
+        absolutePath = filePath;
+      } else {
+        // 相对于项目根目录
+        absolutePath = path.join(process.cwd(), filePath);
+      }
+
+      this.logger.log(`开始从文件导入订单: ${absolutePath}`);
+
+      // 检查文件是否存在
+      if (!fs.existsSync(absolutePath)) {
+        throw new Error(`文件不存在: ${absolutePath}`);
+      }
+
+      // 读取文件内容
+      const fileContent = fs.readFileSync(absolutePath, 'utf-8');
+
+      // 检查文件是否为空
+      if (!fileContent || fileContent.trim().length === 0) {
+        throw new Error(
+          `文件为空: ${absolutePath}。请确保文件包含有效的JSON数据`,
+        );
+      }
+
+      let orders: any[];
+
+      try {
+        const parsed = JSON.parse(fileContent);
+        // 如果解析结果是数组，直接使用
+        if (Array.isArray(parsed)) {
+          orders = parsed;
+        }
+        // 如果解析结果是对象，尝试查找常见的订单列表字段
+        else if (parsed.resultList && Array.isArray(parsed.resultList)) {
+          // 京东订单列表格式：{ resultList: [...] }
+          orders = parsed.resultList;
+          this.logger.log(`检测到resultList格式，共 ${orders.length} 条订单`);
+        } else if (parsed.data && Array.isArray(parsed.data)) {
+          orders = parsed.data;
+        } else if (parsed.orders && Array.isArray(parsed.orders)) {
+          orders = parsed.orders;
+        } else if (parsed.list && Array.isArray(parsed.list)) {
+          orders = parsed.list;
+        } else if (parsed.result && Array.isArray(parsed.result)) {
+          orders = parsed.result;
+        } else {
+          throw new Error(
+            'JSON文件格式不正确：期望是订单数组或包含订单数组的对象（支持resultList、data、orders、list、result字段）',
+          );
+        }
+      } catch (parseError: any) {
+        throw new Error(`JSON解析失败: ${parseError.message}`);
+      }
+
+      if (!Array.isArray(orders) || orders.length === 0) {
+        return {
+          success: true,
+          message: '文件中没有订单数据',
+          data: {
+            total: 0,
+            saved: 0,
+            skipped: 0,
+            failed: 0,
+          },
+        };
+      }
+
+      this.logger.log(`从文件读取到 ${orders.length} 条订单数据`);
+
+      // 如果没有提供日期，尝试从第一条订单中提取日期
+      let syncDate = date;
+      if (!syncDate && orders.length > 0) {
+        const firstOrder = orders[0];
+        const basicVo = firstOrder.basicVo || {};
+        const overviewVo = firstOrder.overviewVo || {};
+        const orderDescList = overviewVo.orderDescList || [];
+
+        // 尝试从订单描述中提取日期
+        const orderDateDesc = orderDescList.find((desc: string) =>
+          desc.includes('下单'),
+        );
+        if (orderDateDesc) {
+          const orderTime = this.parseJdTimeFromDesc(orderDateDesc);
+          syncDate = orderTime.toISOString().split('T')[0];
+        } else if (basicVo.orderTime) {
+          const orderTime = new Date(basicVo.orderTime);
+          syncDate = orderTime.toISOString().split('T')[0];
+        } else {
+          syncDate = new Date().toISOString().split('T')[0];
+        }
+      } else if (!syncDate) {
+        syncDate = new Date().toISOString().split('T')[0];
+      }
+
+      this.logger.log(`使用同步日期: ${syncDate}`);
+
+      // 调用保存方法
+      const result = await this.saveOrderData(orders, syncDate, configId);
+
+      return {
+        success: true,
+        message: `成功从文件导入订单数据`,
+        data: {
+          total: orders.length,
+          saved: result.savedCount,
+          skipped: result.skippedCount,
+          failed: result.errorCount,
+        },
+      };
+    } catch (error: any) {
+      this.logger.error(`从文件导入订单失败: ${error.message}`);
+      this.logger.error(`错误堆栈: ${error.stack}`);
+      return {
+        success: false,
+        message: `导入失败: ${error.message}`,
+      };
+    }
   }
 }

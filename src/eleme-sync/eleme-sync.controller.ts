@@ -8,6 +8,7 @@ import {
   MessageEvent,
   HttpException,
   HttpStatus,
+  Logger,
 } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -17,6 +18,8 @@ import { UpdateConfigDto } from './dto/update-config.dto';
 
 @Controller('eleme-sync')
 export class ElemeSyncController {
+  private readonly logger = new Logger(ElemeSyncController.name);
+
   constructor(
     private elemeSyncService: ElemeSyncService,
     private sseService: SseService,
@@ -75,6 +78,68 @@ export class ElemeSyncController {
         {
           success: false,
           message: `同步失败: ${error.message}`,
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  /**
+   * 批量同步日期范围内的订单
+   * POST /eleme-sync/sync-range
+   *
+   * Query参数：
+   * - startDate: 开始日期 (YYYY-MM-DD)，必填
+   * - endDate: 结束日期 (YYYY-MM-DD)，必填
+   * - configName: 配置名称，默认 'default'
+   * - delayBetweenDays: 每天之间的延迟（毫秒），默认 1000
+   * - stopOnError: 遇到错误是否停止，默认 false
+   *
+   * 示例：
+   * POST /eleme-sync/sync-range?startDate=2026-01-06&endDate=2026-01-11&configName=default
+   */
+  @Post('sync-range')
+  async syncDateRange(
+    @Query('startDate') startDate: string,
+    @Query('endDate') endDate: string,
+    @Query('configName') configName?: string,
+    @Query('delayBetweenDays') delayBetweenDays?: string,
+    @Query('stopOnError') stopOnError?: string,
+  ) {
+    try {
+      if (!startDate || !endDate) {
+        throw new HttpException(
+          {
+            success: false,
+            message: 'startDate 和 endDate 参数必填',
+          },
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+
+      const delay = delayBetweenDays ? parseInt(delayBetweenDays) : 1000;
+      const stop = stopOnError === 'true';
+
+      this.logger.log(
+        `批量同步请求：${startDate} 至 ${endDate}，配置：${configName || 'default'}`,
+      );
+
+      const result = await this.elemeSyncService.syncDateRange(
+        startDate,
+        endDate,
+        configName || 'default',
+        {
+          delayBetweenDays: delay,
+          stopOnError: stop,
+        },
+      );
+
+      return result;
+    } catch (error: any) {
+      throw new HttpException(
+        {
+          success: false,
+          message: `批量同步失败: ${error.message}`,
         },
         HttpStatus.INTERNAL_SERVER_ERROR,
       );

@@ -370,12 +370,36 @@ export class ElemePlaywrightSyncService {
       throw new Error('订单数据缺少订单ID');
     }
 
-    // 提取订单时间
-    const orderTime = order.createTime
-      ? new Date(order.createTime)
-      : order.orderTime
-        ? new Date(order.orderTime)
-        : new Date();
+    // 提取订单时间（下单时间）
+    // activeTime 是饿了么订单的激活时间，即下单时间
+    // 饿了么时间格式："2026-01-12T19:54:47"（北京时间，无时区标识）
+    // 需要明确当作北京时间处理，然后转换为UTC存储
+    const parseElemeTime = (timeStr: string): Date => {
+      if (!timeStr) return new Date();
+      // 解析ISO格式时间字符串（无时区标识，当作北京时间）
+      const match = timeStr.match(/(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/);
+      if (match) {
+        const year = parseInt(match[1], 10);
+        const month = parseInt(match[2], 10) - 1;
+        const day = parseInt(match[3], 10);
+        const hour = parseInt(match[4], 10);
+        const minute = parseInt(match[5], 10);
+        const second = parseInt(match[6], 10);
+        // 将北京时间转换为UTC时间（减去8小时）
+        const beijingTimestamp = Date.UTC(year, month, day, hour, minute, second);
+        return new Date(beijingTimestamp - 8 * 60 * 60 * 1000);
+      }
+      // 如果不是标准格式，尝试直接解析（向后兼容）
+      return new Date(timeStr);
+    };
+
+    const orderTime = order.activeTime
+      ? parseElemeTime(order.activeTime)
+      : order.createTime
+        ? parseElemeTime(order.createTime)
+        : order.orderTime
+          ? parseElemeTime(order.orderTime)
+          : new Date();
 
     // 提取门店信息
     const storeId =
@@ -456,16 +480,8 @@ export class ElemePlaywrightSyncService {
           .findOne({ orderId: parsed.orderId })
           .exec();
 
-        if (existing) {
-          this.logger.log(
-            `订单 ${parsed.orderId} 已存在，跳过（已保存于: ${existing.syncedAt}）`,
-          );
-          skippedCount++;
-          continue;
-        }
-
-        // 创建新订单记录
-        await this.elemeOrderModel.create({
+        const now = new Date();
+        const orderDataToSave = {
           orderId: parsed.orderId,
           orderDate: parsed.orderDate,
           storeId: parsed.storeId,
@@ -473,15 +489,30 @@ export class ElemePlaywrightSyncService {
           status: parsed.status,
           amount: parsed.amount,
           actualAmount: parsed.actualAmount,
+          expectedIncome: parsed.expectedIncome,
           orderData: order, // 保存完整的订单数据
           syncConfigId: configId,
-          syncedAt: new Date(),
-        });
+          syncedAt: now,
+        };
 
-        savedCount++;
-        this.logger.log(
-          `✅ 成功保存订单: ${parsed.orderId}, 门店: ${parsed.storeName}, 金额: ${parsed.actualAmount}, 预计收入: ${parsed.expectedIncome}`,
-        );
+        if (existing) {
+          // 订单已存在，更新数据（特别是状态可能会变化）
+          const oldStatus = existing.status;
+          Object.assign(existing, orderDataToSave);
+          await existing.save();
+          savedCount++; // 更新也算作保存
+          const statusChanged = oldStatus !== parsed.status;
+          this.logger.log(
+            `🔄 订单已更新: ${parsed.orderId}, 状态: ${parsed.status}${statusChanged ? ` (原状态: ${oldStatus || '未知'})` : ''}`,
+          );
+        } else {
+          // 创建新订单记录
+          await this.elemeOrderModel.create(orderDataToSave);
+          savedCount++;
+          this.logger.log(
+            `✅ 成功保存订单: ${parsed.orderId}, 门店: ${parsed.storeName}, 金额: ${parsed.actualAmount}, 预计收入: ${parsed.expectedIncome}`,
+          );
+        }
       } catch (error: any) {
         errorCount++;
         this.logger.error(
@@ -494,12 +525,6 @@ export class ElemePlaywrightSyncService {
     this.logger.log(
       `日期 ${date} 订单数据保存完成 - 成功: ${savedCount}, 跳过: ${skippedCount}, 失败: ${errorCount}`,
     );
-
-    if (savedCount === 0 && skippedCount > 0) {
-      this.logger.log(
-        `提示: 所有订单都已存在，没有新订单需要保存。如需重新保存，请先删除已存在的订单。`,
-      );
-    }
 
     return {
       savedCount,
@@ -544,6 +569,9 @@ export class ElemePlaywrightSyncService {
       }
 
       // 构建时间范围
+      // const beginTime = `${new Date('2026-01-02').toISOString().split('T')[0]}T00:00:00`;
+      // const beginTime = '2025-12-14T00:00:00';
+      // const endTime = `2025-12-31T23:59:59`;
       const beginTime = `${date}T00:00:00`;
       const endTime = `${date}T23:59:59`;
 

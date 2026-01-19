@@ -14,6 +14,7 @@ import { map } from 'rxjs/operators';
 import { JdSyncService } from './services/jd-sync.service';
 import { SseService } from './services/sse.service';
 import { UpdateConfigDto } from './dto/update-config.dto';
+import { Public } from '../auth/decorators/public.decorator';
 
 @Controller('jd-sync')
 export class JdSyncController {
@@ -57,10 +58,20 @@ export class JdSyncController {
   /**
    * 手动触发同步任务
    * POST /jd-sync/sync
+   * 
+   * 查询参数：
+   * - date: 日期（单日查询）或开始日期（跨天查询），格式：YYYY-MM-DD
+   * - endDate: 结束日期（可选，用于跨天查询），格式：YYYY-MM-DD
+   * - configName: 配置名称（可选，默认为 'default'）
+   * 
+   * 示例：
+   * - 单日查询：POST /jd-sync/sync?date=2026-01-15
+   * - 跨天查询：POST /jd-sync/sync?date=2026-01-06&endDate=2026-01-15
    */
   @Post('sync')
   async manualSync(
     @Query('date') date?: string,
+    @Query('endDate') endDate?: string,
     @Query('configName') configName?: string,
   ) {
     try {
@@ -68,6 +79,7 @@ export class JdSyncController {
       const result = await this.jdSyncService.syncOrderByDate(
         syncDate,
         configName || 'default',
+        endDate,
       );
       return result;
     } catch (error: any) {
@@ -196,5 +208,65 @@ export class JdSyncController {
         data: JSON.stringify(notification),
       })),
     );
+  }
+
+  /**
+   * 从JSON文件导入订单数据
+   * POST /jd-sync/import-from-file
+   * 
+   * 请求体：
+   * {
+   *   "filePath": "jd-order-list.json",  // 文件路径（相对于项目根目录或绝对路径）
+   *   "configId": "json-import",         // 可选，同步配置ID，默认为 'json-import'
+   *   "date": "2026-01-15"                // 可选，订单日期，如果不提供则从订单数据中提取
+   * }
+   */
+  @Public()
+  @Post('import-from-file')
+  async importFromFile(@Body() body: { filePath: string; configId?: string; date?: string }) {
+    try {
+      if (!body.filePath) {
+        throw new HttpException(
+          {
+            success: false,
+            message: '请提供文件路径 (filePath)',
+          },
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+
+      const result = await this.jdSyncService.importOrdersFromJsonFile(
+        body.filePath,
+        body.configId || 'json-import',
+        body.date,
+      );
+
+      if (result.success) {
+        return {
+          success: true,
+          message: result.message,
+          data: result.data,
+        };
+      } else {
+        throw new HttpException(
+          {
+            success: false,
+            message: result.message,
+          },
+          HttpStatus.INTERNAL_SERVER_ERROR,
+        );
+      }
+    } catch (error: any) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new HttpException(
+        {
+          success: false,
+          message: `导入失败: ${error.message}`,
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
   }
 }

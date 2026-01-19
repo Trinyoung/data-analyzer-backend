@@ -23,19 +23,19 @@ export class SyncSchedulerService implements OnModuleInit, OnModuleDestroy {
   // 可以通过环境变量 ELEME_HEADLESS=false 来禁用无头模式（仅用于调试）
   private readonly headless: boolean = process.env.ELEME_HEADLESS !== 'false';
 
-  constructor(private playwrightSyncService: ElemePlaywrightSyncService) {}
+  constructor(private playwrightSyncService: ElemePlaywrightSyncService) { }
 
   async onModuleInit() {
     // 可以通过环境变量 ELEME_SYNC_CRON 自定义cron表达式
-    // 默认：每天晚上22:00（10点）执行
+    // 默认：每天22:00执行
     const customCron = process.env.ELEME_SYNC_CRON;
     if (customCron) {
       this.logger.log(`定时任务设置为自定义时间: ${customCron}`);
     } else {
-      this.logger.log('定时任务设置为每天22:00（晚上10点）执行');
+      this.logger.log('定时任务设置为每天22:00执行');
       if (this.isDevelopment) {
         this.logger.log(
-          '提示：开发环境可通过设置 ELEME_SYNC_CRON 环境变量来修改执行频率',
+          '提示：可通过设置 ELEME_SYNC_CRON 环境变量来修改执行时间',
         );
       }
     }
@@ -62,20 +62,16 @@ export class SyncSchedulerService implements OnModuleInit, OnModuleDestroy {
 
   /**
    * 定时任务：同步订单数据
-   * 默认：每天晚上22:00（10点）执行
+   * 当前设置：每天22:00执行
    * 可以通过环境变量 ELEME_SYNC_CRON 自定义cron表达式
-   *
-   * Cron表达式说明：
-   * - '0 22 * * *' - 每天22:00执行（晚上10点）- 默认
-   * - 每30秒执行一次的表达式（仅用于开发测试）
-   *
-   * 执行逻辑：
-   * 1. 同步当天的订单数据
-   * 2. 如果同步失败，记录错误日志
+   * Cron格式：分钟 小时 日 月 星期（5字段格式）
    */
-  @Cron(process.env.ELEME_SYNC_CRON || '0 22 * * *')
+  @Cron('0 23 * * *')
   async handleSyncOrder() {
-    this.logger.log('定时任务触发：开始同步订单数据（Playwright方式）');
+    const startTime = new Date();
+    this.logger.log(
+      `定时任务触发 [${startTime.toLocaleTimeString('zh-CN')}]：开始同步订单数据（Playwright方式）`,
+    );
     try {
       // 获取今天的日期
       const today = new Date();
@@ -92,7 +88,8 @@ export class SyncSchedulerService implements OnModuleInit, OnModuleDestroy {
       );
 
       if (result.success) {
-        this.logger.log(`✅ 同步成功: ${result.message}`);
+        const duration = Date.now() - startTime.getTime();
+        this.logger.log(`✅ 同步成功: ${result.message} (耗时: ${duration}ms)`);
         if (result.data) {
           this.logger.log(
             `   订单总数: ${result.data.orderCount}, 成功保存: ${result.data.savedCount}, 跳过: ${result.data.skippedCount}, 失败: ${result.data.errorCount}`,

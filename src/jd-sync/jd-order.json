@@ -1,0 +1,283 @@
+{
+  "basicVo": {
+    "orderId": "3379268002612287",
+    "jdOrderId": "3379268002612287",
+    "orderNo": "8",
+    "expectTimeVo": {
+      "expectPrefix": "",
+      "dayTag": "",
+      "expectTimeFmt": "01-15 20:13",
+      "expectSuffix": "前送达",
+      "showPop": true
+    },
+    "orderStatusText": "用户已收餐",
+    "orderStatus": 90000,
+    "stationNo": "15863649",
+    "orgCode": "475060"
+  },
+  "userVo": {
+    "userName": "汪*",
+    "usetTagTextList": [],
+    "prompt": "为保证服务体验，您在拨打或者接听隐私号电话时，可能会被录音",
+    "attributeVo": [
+      {
+        "title": "隐私号码",
+        "type": 1,
+        "encrypted": 1,
+        "value": ""
+      },
+      {
+        "title": "备用号码",
+        "type": 2,
+        "encrypted": 1,
+        "value": ""
+      },
+      {
+        "title": "顾客电话",
+        "type": 3,
+        "encrypted": 0,
+        "value": "手机尾号6306"
+      },
+      {
+        "title": "顾客地址",
+        "type": 5,
+        "encrypted": 1,
+        "value": ""
+      }
+    ],
+    "lastDigit": "手机尾号6306",
+    "distance": "距离0.28km",
+    "appPhoneIcon": "https://img10.360buyimg.com/imagetools/jfs/t1/282239/14/4006/2196/67d7c1eeF9385db14/42671dfface4dfd5.png",
+    "appPhone": "17388873410,2269",
+    "appAddress": "江苏苏州市昆山市巴城镇C003湖滨花园-98栋602",
+    "appIconVo": {
+      "userName": "汪*",
+      "orderNo": "8",
+      "prompt": "为保证服务体验，您在拨打或者接听隐私号电话时，可能会被录音",
+      "attributeVoList": [
+        {
+          "name": "隐私号码",
+          "title": "拨打电话，*隐私号码，点击热区，可唤起电话拨打",
+          "value": "17388873410",
+          "btn": "发短信",
+          "text": "#2269#"
+        },
+        {
+          "name": "备用号码",
+          "title": "拨打电话，备用号，*隐私号码，点击热区，可唤起电话拨打",
+          "value": "",
+          "btn": "发短信",
+          "text": "#9690#"
+        }
+      ]
+    }
+  },
+  "deliveryVo": {
+    "title": "骑手已送达",
+    "deliverManName": "王书辉",
+    "appPhoneIcon": "https://img10.360buyimg.com/imagetools/jfs/t1/282239/14/4006/2196/67d7c1eeF9385db14/42671dfface4dfd5.png",
+    "deliverManPhone": "15606258278",
+    "deliverTag": "达达专送",
+    "deliverTagColor": "#FF0400",
+    "deliverList": [
+      {
+        "time": "01-15 19:50",
+        "desc": "骑手已送达"
+      },
+      {
+        "time": "01-15 19:48",
+        "desc": "骑手已取餐"
+      },
+      {
+        "time": "01-15 19:45",
+        "desc": "骑手已到店"
+      },
+      {
+        "time": "01-15 19:43",
+        "desc": "骑手已接单"
+      },
+      {
+        "time": "01-15 19:41",
+        "desc": "商家已接单"
+      }
+    ],
+    "topButtonList": [
+      {
+        "code": 118,
+        "text": "查看地图",
+        "disable": false,
+        "uri": "https://store-hub.jddj.com/seller/order/map/track?orderId=3379268002612287&platform=app",
+        "iconUrl": "https://pdj-taishan-oss.s3.cn-north-1.jdcloud-oss.com/hourlyjingming/cater/icon_lbs.png"
+      },
+      {
+        "code": 116,
+        "text": "评价骑手",
+        "disable": false,
+        "uri": "openapp.jingming://virtual?params={\"category\":\"jump\",\"des\":\"jdreactcommon\",\"modulename\":\"JDReactJMStoreManagement\",\"appname\":\"JDReactJMStoreManagement\",\"param\":{\"screen\":\"EvaluateRider\",\"args\":{\"stationNo\": \"15863649\",\"orderId\":\"3379268002612287\"}},\"needLogin\":true}",
+        "iconUrl": "https://pdj-taishan-oss.s3.cn-north-1.jdcloud-oss.com/order/rider/ic_rider_un_comment.png",
+        "cornerText": "待评价"
+      }
+    ],
+    "deliveryCarrierNo": "9966"
+  },
+  "feeVo": {
+    "discountedPrice": "¥21.60",
+    "feeDetailVoList": [
+      {
+        "name": "佣金",
+        "totalCount": {
+          "text": "-¥1.22"
+        },
+        "totalCountBubble": {
+          "title": "佣金",
+          "type": 3,
+          "needQuery": false,
+          "desc": "包括信息展示、交易结算、经营分析、客服咨询、系统维护等费用",
+          "bubbleDetailVoList": [
+            {
+              "detailText": "预估佣金",
+              "detailPrice": "¥1.22"
+            }
+          ],
+          "belowVoList": [
+            {
+              "detailText": "合计",
+              "detailTextFontSize": "16",
+              "detailPrice": "¥1.22"
+            }
+          ]
+        }
+      },
+      {
+        "name": "配送服务费",
+        "totalCount": {
+          "text": "-¥3.00"
+        },
+        "totalCountBubble": {
+          "title": "配送服务费",
+          "type": 4,
+          "needQuery": false,
+          "desc": "包括配送服务、骑手管理、配送客服咨询、配送系统建设及维护等费用（配送服务费受距离、时段等多因素影响，可能出现较大波动）",
+          "bubbleDetailVoList": [
+            {
+              "detailText": "基础配送费",
+              "detailPrice": "¥3.00"
+            }
+          ],
+          "belowVoList": [
+            {
+              "detailText": "合计",
+              "detailTextFontSize": "16",
+              "detailPrice": "¥3.00",
+              "descList": [
+                {
+                  "text": "计算公式：配送服务费=基础配送费+远距离运费"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "estimatedAmount": "¥17.38",
+    "estimatedIncome": "预计收入=商品优惠后金额-佣金及配送服务费",
+    "actualPaymentBubble": {
+      "title": "顾客实际支付",
+      "type": 2,
+      "needQuery": true
+    }
+  },
+  "mealVo": {
+    "title": "已上报出餐完成，出餐用时 00:06:16",
+    "orderNum": "8",
+    "tabType": 1
+  },
+  "productVo": {
+    "skuVoList": [
+      {
+        "name": "口味必选哦（单点商品6样起拌哦～不含收藏商品） 口味",
+        "price": {
+          "text": "¥0.00"
+        },
+        "count": {
+          "text": "x1"
+        },
+        "totalCount": {
+          "text": "¥0.00"
+        },
+        "skuCostumeProperty": "[麻度]:微麻;[辣度]:中辣;[香菜]:香菜;[蒜末]:蒜末;"
+      },
+      {
+        "name": "一起拌·猪头肉80g+大红肠40g+素菜+主食 1人份",
+        "price": {
+          "text": "¥46.80"
+        },
+        "count": {
+          "text": "x1"
+        },
+        "totalCount": {
+          "text": "¥46.80"
+        },
+        "skuCostumeProperty": "[主食自选]:米饭1碗;"
+      }
+    ],
+    "skuFeeVoList": [
+      {
+        "name": "打包费",
+        "nameAfterBubble": {
+          "title": "本单打包费为按商品收取",
+          "needQuery": false
+        },
+        "totalCount": {
+          "text": "¥2.00"
+        }
+      },
+      {
+        "name": "商家对顾客的活动补贴",
+        "totalCount": {
+          "text": "-¥27.20"
+        },
+        "totalCountBubble": {
+          "title": "商家对顾客的活动补贴",
+          "type": 1,
+          "needQuery": true
+        }
+      }
+    ]
+  },
+  "statisticsVo": {
+    "userRemark": "【JD3379268002612287】",
+    "productStatistics": "2种商品，共2件",
+    "amountStatistics": "预计收入¥17.38",
+    "amount": "¥17.38",
+    "amountDesc": "预计收入",
+    "tablewareCount": "商家按餐量提供",
+    "tablewareCountApp": "餐具数量：商家按餐量提供"
+  },
+  "overviewVo": {
+    "orderDescList": [
+      "所属门店：苏州市 渝拌川重庆凉拌菜（湖滨花园店）",
+      "01-15 19:41下单",
+      "订单编号：3379268002612287"
+    ],
+    "copyInfo": "01-15  #8号单#  渝拌川重庆凉拌菜（湖滨花园店）  为保护顾客隐私，电话及地址已隐藏  口味必选哦（单点商品6样起拌哦～不含收藏商品） 口味x1+一起拌·猪头肉80g+大红肠40g+素菜+主食 1人份x1  合计：33.80元  备注：【JD3379268002612287】  (已付款)  在线支付订单",
+    "smartIcon": "https://img13.360buyimg.com/imagetools/jfs/t1/271268/26/20562/1422/67ff50feFc07d2a46/6206d16e2cf4255e.png"
+  },
+  "buttonList": [
+    {
+      "code": 10,
+      "text": "退款",
+      "disable": false
+    },
+    {
+      "code": 4,
+      "text": "打印订单",
+      "disable": false
+    },
+    {
+      "code": 201,
+      "text": "复制订单",
+      "disable": false
+    }
+  ]
+}

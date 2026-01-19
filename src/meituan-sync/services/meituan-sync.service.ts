@@ -11,7 +11,15 @@ import {
   MeituanOrder,
   MeituanOrderDocument,
 } from '../schemas/meituan-order.schema';
+import {
+  MeituanOrderDetail,
+  MeituanOrderDetailDocument,
+} from '../schemas/meituan-order-detail.schema';
 import { SseService } from './sse.service';
+import {
+  parseMeituanOrder,
+  convertToOrderDetailModel,
+} from '../utils/meituan-order-parser.util';
 
 @Injectable()
 export class MeituanSyncService {
@@ -25,8 +33,122 @@ export class MeituanSyncService {
     private failedTaskModel: Model<FailedTaskDocument>,
     @InjectModel(MeituanOrder.name)
     private meituanOrderModel: Model<MeituanOrderDocument>,
+    @InjectModel(MeituanOrderDetail.name)
+    private meituanOrderDetailModel: Model<MeituanOrderDetailDocument>,
     private sseService: SseService,
-  ) {}
+  ) {
+    // 启动时自动迁移旧配置
+    this.migrateOldConfigs().catch((error) => {
+      this.logger.error(`迁移旧配置失败: ${error.message}`, error.stack);
+    });
+  }
+
+  /**
+   * 迁移旧配置：为没有 syncDate 的配置添加 syncDate 字段
+   *
+   * 自动迁移：
+   * - 服务启动时自动执行
+   *
+   * 手动迁移：
+   * - 通过 POST /meituan-sync/migrate-configs 接口手动触发
+   */
+  async migrateOldConfigs(): Promise<void> {
+    try {
+      // 查找所有没有 syncDate 或 syncDate 为 null/undefined 的配置
+      const oldConfigs = await this.syncConfigModel
+        .find({
+          $or: [{ syncDate: { $exists: false } }, { syncDate: null }],
+        })
+        .exec();
+
+      if (oldConfigs.length === 0) {
+        this.logger.log('没有需要迁移的旧配置');
+        return;
+      }
+
+      this.logger.log(`发现 ${oldConfigs.length} 个旧配置需要迁移`);
+
+      for (const config of oldConfigs) {
+        try {
+          // 从 bodyParams 中提取日期
+          const syncDate =
+            config.bodyParams?.startDate || config.bodyParams?.endDate;
+
+          if (syncDate) {
+            // 检查是否已存在相同的 name + syncDate 组合
+            const existing = await this.syncConfigModel
+              .findOne({
+                name: config.name,
+                syncDate: syncDate,
+                _id: { $ne: config._id }, // 排除自己
+              })
+              .exec();
+
+            if (existing) {
+              // 如果已存在，删除当前重复的配置
+              await this.syncConfigModel.deleteOne({ _id: config._id }).exec();
+              this.logger.log(
+                `🗑️ 删除重复配置: ${config.name} (syncDate: ${syncDate})`,
+              );
+            } else {
+              // 如果不存在重复，更新配置
+              config.syncDate = syncDate;
+              await config.save();
+              this.logger.log(
+                `✅ 迁移成功: ${config.name} → syncDate: ${syncDate}`,
+              );
+            }
+          } else {
+            // 如果无法提取日期，使用今天的日期作为默认值
+            const today = new Date().toISOString().split('T')[0];
+
+            // 检查是否已存在
+            const existing = await this.syncConfigModel
+              .findOne({
+                name: config.name,
+                syncDate: today,
+                _id: { $ne: config._id },
+              })
+              .exec();
+
+            if (existing) {
+              // 删除重复配置
+              await this.syncConfigModel.deleteOne({ _id: config._id }).exec();
+              this.logger.log(
+                `🗑️ 删除重复配置: ${config.name} (无日期，使用默认 ${today})`,
+              );
+            } else {
+              config.syncDate = today;
+              config.isActive = false; // 标记为未激活
+              await config.save();
+              this.logger.warn(
+                `⚠️ 配置 ${config.name} 无法提取日期，使用默认日期 ${today}，已标记为未激活`,
+              );
+            }
+          }
+        } catch (error: any) {
+          // 如果是重复键错误，尝试删除该配置
+          if (error.code === 11000) {
+            try {
+              await this.syncConfigModel.deleteOne({ _id: config._id }).exec();
+              this.logger.log(`🗑️ 删除重复配置: ${config.name} (E11000错误)`);
+            } catch (deleteError: any) {
+              this.logger.error(
+                `删除重复配置失败 ${config.name}: ${deleteError.message}`,
+              );
+            }
+          } else {
+            this.logger.error(`迁移配置 ${config.name} 失败: ${error.message}`);
+          }
+        }
+      }
+
+      this.logger.log('旧配置迁移完成');
+    } catch (error: any) {
+      this.logger.error(`迁移旧配置失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
 
   /**
    * 解析curl命令，提取URL、headers、参数等信息
@@ -38,6 +160,18 @@ export class MeituanSyncService {
     queryParams: Record<string, string>;
     bodyParams: Record<string, any>;
   } {
+    // 预处理：移除多余的转义换行符
+    // 将 \\\\\\n, \\\\n, \\n 等替换为空格
+    curlCommand = curlCommand
+      .replace(/\\\\\\\\\\\\n/g, ' ') // 6个反斜杠 + n
+      .replace(/\\\\\\\\n/g, ' ') // 4个反斜杠 + n
+      .replace(/\\\\n/g, ' ') // 2个反斜杠 + n
+      .replace(/\\n/g, ' ') // 反斜杠 + n
+      .replace(/\s+/g, ' ') // 多个空格合并为一个
+      .trim();
+
+    this.logger.debug(`预处理后的curl命令长度: ${curlCommand.length}`);
+
     // 提取URL（在单引号或双引号之间）
     const urlMatch = curlCommand.match(/curl\s+['"]([^'"]+)['"]/);
     if (!urlMatch) {
@@ -161,46 +295,65 @@ export class MeituanSyncService {
 
     // 提取请求体（--data-raw）
     const bodyParams: Record<string, any> = {};
-    // 匹配 --data-raw，支持单引号、双引号或 $'...' 格式
-    const dataRawPatterns = [
-      /--data-raw\s+\$'((?:[^'\\]|\\.|'')*)'/,
-      /--data-raw\s+'([^']+)'/,
-      /--data-raw\s+"([^"]+)"/,
-    ];
 
+    // 改进的 --data-raw 解析逻辑
+    // 先尝试找到 --data-raw 的位置
+    const dataRawIndex = curlCommand.indexOf('--data-raw');
     let dataRaw: string | null = null;
-    for (const pattern of dataRawPatterns) {
-      const match = curlCommand.match(pattern);
-      if (match) {
-        dataRaw = match[1];
-        // 处理 $'...' 格式中的转义字符
-        if (pattern.source.includes("\\$'")) {
-          dataRaw = dataRaw
-            .replace(/\\u([0-9a-fA-F]{4})/g, (_, hex) =>
-              String.fromCharCode(parseInt(hex, 16)),
-            )
-            .replace(/\\'/g, "'")
-            .replace(/\\\\/g, '\\');
+
+    if (dataRawIndex !== -1) {
+      // 从 --data-raw 后面开始查找引号包裹的内容
+      const afterDataRaw = curlCommand
+        .substring(dataRawIndex + '--data-raw'.length)
+        .trim();
+
+      // 尝试多种引号格式
+      const dataRawPatterns = [
+        /^\$'((?:[^'\\]|\\.)*)'/, // $'...'
+        /^'([^']*(?:\\'[^']*)*)'/, // '...' (包含转义单引号)
+        /^"([^"]*)"/, // "..."
+      ];
+
+      for (const pattern of dataRawPatterns) {
+        const match = afterDataRaw.match(pattern);
+        if (match) {
+          dataRaw = match[1];
+          this.logger.debug(
+            `使用模式 ${pattern.source} 提取到 data-raw，长度: ${dataRaw.length}`,
+          );
+
+          // 处理 $'...' 格式中的转义字符
+          if (pattern.source.startsWith("^\\$'")) {
+            dataRaw = dataRaw
+              .replace(/\\u([0-9a-fA-F]{4})/g, (_, hex) =>
+                String.fromCharCode(parseInt(hex, 16)),
+              )
+              .replace(/\\'/g, "'")
+              .replace(/\\\\/g, '\\');
+          }
+          // 处理普通单引号中的转义
+          else if (pattern.source.startsWith("^'")) {
+            dataRaw = dataRaw.replace(/\\'/g, "'");
+          }
+
+          break;
         }
-        break;
+      }
+
+      if (!dataRaw) {
+        this.logger.warn('无法从 --data-raw 提取内容，尝试直接查找参数');
+        this.logger.debug(
+          `--data-raw 后的内容: ${afterDataRaw.substring(0, 200)}`,
+        );
       }
     }
 
     if (dataRaw) {
-      // 解析URL编码的表单数据
-      // 定义需要忽略的日期参数（这些参数会在同步时自动使用当天日期）
-      const dateParamKeys = [
-        'startDate',
-        'endDate',
-        'orderStartTime',
-        'orderEndTime',
-        'startTime',
-        'endTime',
-        'beginTime',
-        'beginDate',
-        'endDate',
-      ];
+      this.logger.debug(
+        `成功提取 data-raw 内容: ${dataRaw.substring(0, 200)}...`,
+      );
 
+      // 解析URL编码的表单数据
       dataRaw.split('&').forEach((param) => {
         const equalIndex = param.indexOf('=');
         if (equalIndex > 0) {
@@ -209,15 +362,8 @@ export class MeituanSyncService {
           const decodedKey = decodeURIComponent(key);
           const decodedValue = decodeURIComponent(value);
 
-          // 忽略日期参数（这些参数会在同步时自动使用当天日期）
-          if (
-            dateParamKeys.some((dateKey) =>
-              decodedKey.toLowerCase().includes(dateKey.toLowerCase()),
-            )
-          ) {
-            this.logger.log(`忽略日期参数: ${decodedKey} = ${decodedValue}`);
-            return; // 跳过这个参数
-          }
+          // ⭐ 保留所有参数，包括日期参数
+          // 日期参数对于新的配置策略至关重要（用于确定 syncDate）
 
           // 尝试解析JSON值
           try {
@@ -249,11 +395,56 @@ export class MeituanSyncService {
     curlCommand: string,
   ): Promise<MeituanSyncConfigDocument> {
     try {
+      this.logger.debug(`开始解析curl命令，长度: ${curlCommand.length}`);
       const parsed = this.parseCurlCommand(curlCommand);
+
+      // 从 bodyParams 提取日期
+      this.logger.debug(
+        `解析后的 bodyParams: ${JSON.stringify(Object.keys(parsed.bodyParams))}`,
+      );
+      this.logger.debug(
+        `startDate: ${parsed.bodyParams?.startDate}, endDate: ${parsed.bodyParams?.endDate}`,
+      );
+
+      const syncDate =
+        parsed.bodyParams?.startDate || parsed.bodyParams?.endDate;
+      if (!syncDate) {
+        this.logger.error('无法提取日期参数！');
+        this.logger.error(
+          `bodyParams 内容: ${JSON.stringify(parsed.bodyParams, null, 2)}`,
+        );
+        throw new Error(
+          '无法从curl命令中提取日期参数（startDate或endDate），请确保curl命令包含日期信息',
+        );
+      }
+
+      // 验证日期格式 (YYYY-MM-DD)
+      const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+      if (!datePattern.test(syncDate)) {
+        throw new Error(`日期格式不正确: ${syncDate}，期望格式为 YYYY-MM-DD`);
+      }
+
+      // 提取 mtgsig 时间戳信息
+      let mtgsigGeneratedAt: Date | undefined;
+      let mtgsigExpiresAt: Date | undefined;
+      try {
+        const mtgsigParam = parsed.queryParams?.mtgsig;
+        if (mtgsigParam) {
+          const mtgsig = JSON.parse(decodeURIComponent(mtgsigParam));
+          if (mtgsig.a2) {
+            mtgsigGeneratedAt = new Date(mtgsig.a2);
+            // 假设签名有效期为30分钟
+            mtgsigExpiresAt = new Date(mtgsig.a2 + 30 * 60 * 1000);
+          }
+        }
+      } catch (e) {
+        this.logger.warn('无法解析 mtgsig 时间戳信息');
+      }
 
       // 记录解析结果，便于调试
       this.logger.log(`解析配置 - URL: ${parsed.url}`);
       this.logger.log(`解析配置 - 方法: ${parsed.method}`);
+      this.logger.log(`解析配置 - 同步日期: ${syncDate}`);
       this.logger.log(
         `解析配置 - 查询参数数量: ${Object.keys(parsed.queryParams).length}`,
       );
@@ -263,37 +454,73 @@ export class MeituanSyncService {
       this.logger.log(
         `解析配置 - Headers数量: ${Object.keys(parsed.headers).length}`,
       );
+      if (mtgsigGeneratedAt) {
+        this.logger.log(
+          `解析配置 - mtgsig生成时间: ${mtgsigGeneratedAt.toLocaleString('zh-CN')}`,
+        );
+        this.logger.log(
+          `解析配置 - mtgsig预计过期时间: ${mtgsigExpiresAt?.toLocaleString('zh-CN')}`,
+        );
+      }
       // 检查关键header
       if (parsed.headers['Cookie']) {
         const hasWmPoiId = parsed.headers['Cookie'].includes('wmPoiId=');
         this.logger.log(`解析配置 - Cookie中包含wmPoiId: ${hasWmPoiId}`);
       }
 
-      // 查找或创建配置
-      let config = await this.syncConfigModel.findOne({ name }).exec();
+      // 按 name + syncDate 查找配置
+      let config = await this.syncConfigModel
+        .findOne({ name, syncDate })
+        .exec();
+
       if (config) {
+        // 日期相同 → 更新配置（刷新签名）
         config.url = parsed.url;
         config.method = parsed.method;
         config.headers = parsed.headers;
         config.queryParams = parsed.queryParams;
         config.bodyParams = parsed.bodyParams;
-        config.isActive = true; // 确保配置是激活状态
+        config.isActive = true;
+        config.mtgsigGeneratedAt = mtgsigGeneratedAt;
+        config.mtgsigExpiresAt = mtgsigExpiresAt;
         await config.save();
-        this.logger.log(`同步配置已更新: ${name}`);
+        this.logger.log(
+          `✅ 同步配置已更新: ${name} (日期: ${syncDate}) - 签名已刷新`,
+        );
+        this.sseService.sendInfo(`配置已更新: ${name} (${syncDate})`, {
+          action: 'update',
+          name,
+          syncDate,
+        });
       } else {
+        // 日期不同 → 新增配置
         config = new this.syncConfigModel({
           name,
+          syncDate,
           ...parsed,
           isActive: true,
+          mtgsigGeneratedAt,
+          mtgsigExpiresAt,
         });
         await config.save();
-        this.logger.log(`同步配置已创建: ${name}`);
+        this.logger.log(`✅ 新配置已创建: ${name} (日期: ${syncDate})`);
+        this.sseService.sendInfo(`新配置已创建: ${name} (${syncDate})`, {
+          action: 'create',
+          name,
+          syncDate,
+        });
       }
 
-      this.sseService.sendInfo(`同步配置已保存: ${name}`);
-
-      // 配置更新后，立即执行失败的任务
-      await this.retryFailedTasks(name);
+      // 配置更新后，异步执行该日期的失败任务（不阻塞响应）
+      // 使用 setImmediate 将任务放到下一个事件循环
+      setImmediate(() => {
+        this.retryFailedTasks(name).catch((error) => {
+          this.logger.error(
+            `配置更新后重试失败任务出错: ${error.message}`,
+            error.stack,
+          );
+        });
+      });
 
       return config;
     } catch (error: any) {
@@ -307,15 +534,37 @@ export class MeituanSyncService {
    */
   async getSyncConfig(
     name: string = 'default',
+    syncDate?: string,
   ): Promise<MeituanSyncConfigDocument | null> {
-    const config = await this.syncConfigModel
-      .findOne({ name, isActive: true })
-      .exec();
-    if (!config) {
-      this.logger.warn(
-        `未找到激活的同步配置: ${name}，请先通过 POST /meituan-sync/config 接口配置`,
-      );
+    let config: MeituanSyncConfigDocument | null;
+
+    if (syncDate) {
+      // 如果提供了日期，查找该日期的配置
+      config = await this.syncConfigModel
+        .findOne({ name, syncDate, isActive: true })
+        .exec();
+
+      if (!config) {
+        this.logger.warn(
+          `未找到激活的同步配置: ${name} (日期: ${syncDate})，请先通过 POST /meituan-sync/config 接口配置`,
+        );
+      }
+    } else {
+      // 如果没提供日期，查找最新的配置（按 syncDate 降序）
+      config = await this.syncConfigModel
+        .findOne({ name, isActive: true })
+        .sort({ syncDate: -1 })
+        .exec();
+
+      if (!config) {
+        this.logger.warn(
+          `未找到激活的同步配置: ${name}，请先通过 POST /meituan-sync/config 接口配置`,
+        );
+      } else {
+        this.logger.debug(`找到最新配置: ${name} (日期: ${config.syncDate})`);
+      }
     }
+
     return config;
   }
 
@@ -515,24 +764,18 @@ export class MeituanSyncService {
       }
     });
 
-    // 更新日期参数
-    // 注意：即使日期参数在解析时被忽略，我们也需要在发送请求时添加它们
+    // ⚠️ 重要：不要修改日期参数！
+    // 美团的 mtgsig 签名与请求参数绑定，修改日期会导致签名失效
+    // 我们只能使用 curl 中原始的日期参数
     const bodyParams = { ...config.bodyParams };
-    
-    // 如果 bodyParams 中有其他参数（说明这是一个需要 body 的请求），
-    // 并且原始 curl 命令中可能有日期参数（被忽略的），则添加日期参数
-    // 对于美团订单列表接口，通常需要 startDate 和 endDate
-    if (Object.keys(bodyParams).length > 0) {
-      // 检查是否有其他日期相关的参数，如果有，说明原始请求可能需要日期参数
-      // 或者直接添加日期参数（美团订单列表接口通常需要）
-      bodyParams.startDate = date;
-      bodyParams.endDate = date;
-    } else if (bodyParams?.startDate) {
-      // 如果 bodyParams 中已经有 startDate，更新它
-      bodyParams.startDate = date;
-    }
-    if (bodyParams?.endDate) {
-      bodyParams.endDate = date;
+
+    // 记录警告：如果请求的日期与配置中的日期不一致
+    if (bodyParams.startDate && bodyParams.startDate !== date) {
+      this.logger.warn(
+        `⚠️ 警告：尝试同步日期 ${date}，但配置中的日期是 ${bodyParams.startDate}。` +
+          `由于 mtgsig 签名限制，只能同步配置中的日期。` +
+          `如需同步其他日期，请重新抓取该日期的 curl 命令并更新配置。`,
+      );
     }
 
     const axiosConfig: AxiosRequestConfig = {
@@ -720,11 +963,6 @@ export class MeituanSyncService {
         const existing = await this.meituanOrderModel
           .findOne({ orderId })
           .exec();
-        if (existing) {
-          this.logger.debug(`订单 ${orderId} 已存在，跳过`);
-          skippedCount++;
-          continue;
-        }
 
         // 从 commonInfo 中提取订单时间
         const orderTime = commonInfo.order_time
@@ -768,8 +1006,8 @@ export class MeituanSyncService {
           },
         };
 
-        // 创建新订单记录
-        await this.meituanOrderModel.create({
+        const now = new Date();
+        const orderDataToSave = {
           orderId: orderId.toString(),
           orderDate: orderTime,
           storeId: storeId?.toString(),
@@ -779,13 +1017,27 @@ export class MeituanSyncService {
           actualAmount,
           orderData: fullOrderData,
           syncConfigId: configId,
-          syncedAt: new Date(),
-        });
+          syncedAt: now,
+        };
 
-        savedCount++;
-        this.logger.debug(
-          `成功保存订单: ${orderId}, 门店: ${storeName}, 金额: ${actualAmount}`,
-        );
+        if (existing) {
+          // 订单已存在，更新数据（特别是状态可能会变化）
+          const oldStatus = existing.status;
+          Object.assign(existing, orderDataToSave);
+          await existing.save();
+          savedCount++; // 更新也算作保存
+          const statusChanged = oldStatus !== status;
+          this.logger.debug(
+            `🔄 订单已更新: ${orderId}, 状态: ${status}${statusChanged ? ` (原状态: ${oldStatus || '未知'})` : ''}`,
+          );
+        } else {
+          // 创建新订单记录
+          await this.meituanOrderModel.create(orderDataToSave);
+          savedCount++;
+          this.logger.debug(
+            `成功保存订单: ${orderId}, 门店: ${storeName}, 金额: ${actualAmount}`,
+          );
+        }
       } catch (error: any) {
         errorCount++;
         this.logger.error(
@@ -811,15 +1063,24 @@ export class MeituanSyncService {
     message: string;
     data?: any;
   }> {
-    const config = await this.getSyncConfig(configName);
+    // 按日期查找配置
+    const config = await this.getSyncConfig(configName, date);
     if (!config) {
-      const errorMsg = `未找到同步配置: ${configName}。请先通过 POST /meituan-sync/config 接口配置curl命令。`;
+      const errorMsg = `未找到日期 ${date} 的同步配置: ${configName}。请先通过 POST /meituan-sync/config 接口配置该日期的curl命令。`;
       this.logger.error(errorMsg);
       this.sseService.sendError(errorMsg, {
         configName,
-        hint: '请先调用 POST /meituan-sync/config 接口配置curl命令',
+        syncDate: date,
+        hint: `请先调用 POST /meituan-sync/config 接口配置日期 ${date} 的curl命令`,
       });
       throw new Error(errorMsg);
+    }
+
+    // 验证配置中的日期与请求日期是否匹配
+    if (config.syncDate !== date) {
+      this.logger.warn(
+        `⚠️ 警告：请求同步日期 ${date}，但找到的配置日期是 ${config.syncDate}`,
+      );
     }
 
     let lastError: any = null;
@@ -853,8 +1114,9 @@ export class MeituanSyncService {
           responseData?.data ||
           [];
 
-        // 保存数据
+        // 保存数据到订单表（meituan_orders）
         await this.saveOrderData(orders, date, config._id.toString());
+        this.logger.log(`日期 ${date} 订单数据保存完成`);
 
         // 同步成功，清除失败任务记录
         await this.failedTaskModel
@@ -1007,11 +1269,48 @@ export class MeituanSyncService {
    * 每天晚上10点执行，同步当天的订单数据
    */
   async syncTodayOrders(configName: string = 'default'): Promise<void> {
-    const today = new Date();
-    const dateStr = today.toISOString().split('T')[0];
+    // ⚠️ 注意：由于美团 mtgsig 签名的限制，我们只能同步配置中指定的日期
+    // 不能动态修改日期，否则签名会失效
+    this.logger.log(`定时任务：准备同步配置中的最新日期`);
 
-    this.logger.log(`定时任务：开始同步日期 ${dateStr} 的订单数据`);
-    await this.syncOrderByDate(dateStr, configName);
+    // 查找该 name 下最新的配置（按 syncDate 降序）
+    const config = await this.syncConfigModel
+      .findOne({ name: configName, isActive: true })
+      .sort({ syncDate: -1 })
+      .exec();
+
+    if (!config) {
+      const errorMsg = `配置 ${configName} 不存在或未激活`;
+      this.logger.warn(errorMsg);
+      this.sseService.sendWarning(errorMsg, { configName });
+      throw new Error(errorMsg);
+    }
+
+    const configDate = config.syncDate;
+
+    // 检查签名是否即将过期
+    if (config.mtgsigExpiresAt) {
+      const now = new Date();
+      const minutesUntilExpire =
+        (config.mtgsigExpiresAt.getTime() - now.getTime()) / 1000 / 60;
+
+      if (minutesUntilExpire < 0) {
+        this.logger.warn(
+          `⚠️ 配置 ${configName} (${configDate}) 的签名已过期！请重新抓取 curl 并更新配置。`,
+        );
+        this.sseService.sendWarning(`配置签名已过期，请更新配置`, {
+          configName,
+          syncDate: configDate,
+        });
+      } else if (minutesUntilExpire < 5) {
+        this.logger.warn(
+          `⚠️ 配置 ${configName} (${configDate}) 的签名即将在 ${Math.floor(minutesUntilExpire)} 分钟后过期！`,
+        );
+      }
+    }
+
+    this.logger.log(`同步配置中的日期：${configDate} (配置ID: ${config._id})`);
+    await this.syncOrderByDate(configDate, configName);
   }
 
   /**
@@ -1024,5 +1323,82 @@ export class MeituanSyncService {
 
     this.logger.log(`定时任务：开始同步日期 ${dateStr} 的订单数据`);
     await this.syncOrderByDate(dateStr, configName);
+  }
+
+  /**
+   * 保存精简的订单详情数据到数据库
+   * 处理美团订单列表数据，解析并保存到 meituan_order_details 集合
+   */
+  async saveOrderDetails(
+    orders: any[],
+    configId: string,
+  ): Promise<{
+    savedCount: number;
+    skippedCount: number;
+    errorCount: number;
+  }> {
+    if (!Array.isArray(orders) || orders.length === 0) {
+      this.logger.warn('没有订单数据需要保存');
+      return { savedCount: 0, skippedCount: 0, errorCount: 0 };
+    }
+
+    let savedCount = 0;
+    let skippedCount = 0;
+    let errorCount = 0;
+
+    for (const order of orders) {
+      try {
+        // 解析订单数据
+        const parsedOrder = parseMeituanOrder(order);
+
+        // 提取订单ID
+        const orderId =
+          parsedOrder.commonInfo?.wm_order_id_view?.toString() ||
+          parsedOrder.orderInfo?.unifiedOrderInfo?.wmOrderViewId?.toString();
+
+        if (!orderId) {
+          this.logger.warn('订单数据缺少orderId，跳过');
+          skippedCount++;
+          continue;
+        }
+
+        // 检查订单是否已存在
+        const existing = await this.meituanOrderDetailModel
+          .findOne({ orderId })
+          .exec();
+
+        if (existing) {
+          this.logger.debug(`订单详情 ${orderId} 已存在，跳过`);
+          skippedCount++;
+          continue;
+        }
+
+        // 转换为数据库模型格式
+        const orderDetailData = convertToOrderDetailModel(
+          parsedOrder,
+          configId,
+        );
+
+        // 保存到数据库
+        await this.meituanOrderDetailModel.create(orderDetailData);
+
+        savedCount++;
+        this.logger.debug(
+          `✅ 成功保存订单详情: ${orderId}, 门店: ${orderDetailData.storeName}, 预计收入: ￥${orderDetailData.expectedIncome}`,
+        );
+      } catch (error: any) {
+        errorCount++;
+        this.logger.error(
+          `保存订单详情失败: ${error.message}, 订单数据: ${JSON.stringify(order).substring(0, 200)}`,
+        );
+        this.logger.error(`错误堆栈: ${error.stack}`);
+      }
+    }
+
+    this.logger.log(
+      `订单详情保存完成 - 成功: ${savedCount}, 跳过: ${skippedCount}, 失败: ${errorCount}`,
+    );
+
+    return { savedCount, skippedCount, errorCount };
   }
 }

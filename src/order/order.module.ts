@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { OrderService } from './order.service';
 import { OrderController } from './order.controller';
+import { OrderFieldConverterService } from './services/order-field-converter.service';
 import { JdOrder, JdOrderSchema } from '../jd-sync/schemas/jd-order.schema';
 import { ElemeOrder, ElemeOrderSchema } from '../eleme-sync/schemas/eleme-order.schema';
 import {
@@ -18,7 +19,7 @@ import {
     ]),
   ],
   controllers: [OrderController],
-  providers: [OrderService],
+  providers: [OrderService, OrderFieldConverterService],
   exports: [OrderService],
 })
 export class OrderModule {}

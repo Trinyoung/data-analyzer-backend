@@ -75,6 +75,27 @@ export class OrderController {
     return this.orderService.getOrderStats(statsDto);
   }
 
+  /**
+   * 获取订单详情
+   * GET /order/detail?orderId=xxx&platform=meituan
+   *
+   * 查询参数：
+   * - orderId: 订单ID（必填）
+   * - platform: 平台（meituan | eleme | jd，必填）
+   *
+   * 示例：
+   * GET /order/detail?orderId=123456789&platform=meituan
+   * GET /order/detail?orderId=987654321&platform=eleme
+   * GET /order/detail?orderId=3376429003348309&platform=jd
+   */
+  @Get('detail')
+  getOrderDetail(
+    @Query('orderId') orderId: string,
+    @Query('platform') platform: string,
+  ) {
+    return this.orderService.getOrderDetail(orderId, platform);
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.orderService.findOne(+id);

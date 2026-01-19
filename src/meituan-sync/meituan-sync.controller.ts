@@ -14,6 +14,11 @@ import { map } from 'rxjs/operators';
 import { MeituanSyncService } from './services/meituan-sync.service';
 import { SseService } from './services/sse.service';
 import { UpdateConfigDto } from './dto/update-config.dto';
+import {
+  parseMeituanOrder,
+  parseMeituanOrders,
+  extractOrderKeyInfo,
+} from './utils/meituan-order-parser.util';
 
 @Controller('meituan-sync')
 export class MeituanSyncController {
@@ -50,6 +55,34 @@ export class MeituanSyncController {
           message: `配置更新失败: ${error.message}`,
         },
         HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  /**
+   * 迁移旧配置（为没有 syncDate 的配置添加日期字段）
+   * POST /meituan-sync/migrate-configs
+   *
+   * 用途：
+   * - 当数据库中存在旧配置（没有 syncDate 字段）时手动触发迁移
+   * - 通常在首次升级到新版本时使用
+   * - 也可以重启服务器，系统会自动迁移
+   */
+  @Post('migrate-configs')
+  async migrateConfigs() {
+    try {
+      await this.meituanSyncService.migrateOldConfigs();
+      return {
+        success: true,
+        message: '配置迁移完成，请查看日志了解详情',
+      };
+    } catch (error: any) {
+      throw new HttpException(
+        {
+          success: false,
+          message: `配置迁移失败: ${error.message}`,
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
   }
@@ -196,5 +229,77 @@ export class MeituanSyncController {
         data: JSON.stringify(notification),
       })),
     );
+  }
+
+  /**
+   * 解析美团订单数据
+   * POST /meituan-sync/parse-order
+   *
+   * 接收原始订单数据（包含 businessType、commonInfo、orderInfo），
+   * 解析 commonInfo 和 orderInfo 字符串为完整的 JSON 对象
+   */
+  @Post('parse-order')
+  async parseOrder(@Body() rawOrder: any) {
+    try {
+      const parsedOrder = parseMeituanOrder(rawOrder);
+      const keyInfo = extractOrderKeyInfo(parsedOrder);
+      return {
+        success: true,
+        message: '订单数据解析成功',
+        data: {
+          parsed: parsedOrder,
+          keyInfo,
+        },
+      };
+    } catch (error: any) {
+      throw new HttpException(
+        {
+          success: false,
+          message: `解析失败: ${error.message}`,
+        },
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  /**
+   * 批量解析美团订单数据
+   * POST /meituan-sync/parse-orders
+   *
+   * 接收订单数据数组，批量解析
+   */
+  @Post('parse-orders')
+  async parseOrders(@Body() body: { orders: any[] }) {
+    try {
+      if (!Array.isArray(body.orders)) {
+        throw new Error('orders 必须是数组');
+      }
+
+      const result = parseMeituanOrders(body.orders);
+      return {
+        success: true,
+        message: `解析完成：成功 ${result.success.length} 条，失败 ${result.failed.length} 条`,
+        data: {
+          success: result.success.map((order) => ({
+            parsed: order,
+            keyInfo: extractOrderKeyInfo(order),
+          })),
+          failed: result.failed,
+          summary: {
+            total: body.orders.length,
+            successCount: result.success.length,
+            failedCount: result.failed.length,
+          },
+        },
+      };
+    } catch (error: any) {
+      throw new HttpException(
+        {
+          success: false,
+          message: `批量解析失败: ${error.message}`,
+        },
+        HttpStatus.BAD_REQUEST,
+      );
+    }
   }
 }

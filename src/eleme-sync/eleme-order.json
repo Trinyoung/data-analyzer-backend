@@ -1,0 +1,1399 @@
+{
+  "id": "8020110287907677587",
+  "shopId": 527005321,
+  "status": "SETTLED",
+  "remindOrderType": null,
+  "activeTime": "2026-01-12T19:54:47",
+  "settledTime": "2026-01-12T20:19:57",
+  "orderBusinessType": 0,
+  "header": {
+    "daySn": "5",
+    "orderType": "ORDER_NORMAL",
+    "orderPromptDesc": "20:23 前送达",
+    "orderLatestStatus": "骑士已确认送达",
+    "shopName": "渝拌川重庆凉拌菜(湖滨花园店)",
+    "city": "苏州市",
+    "planDeliverTime": 1768220627000,
+    "planDeliverTiming": 249820,
+    "planDeliverTimingType": "POSITIVE",
+    "superOrder": false,
+    "groupOrder": false,
+    "platformBookOrder": false,
+    "bxOrder": false,
+    "showTaoBaoSg": true,
+    "batchType": null,
+    "groupTogetherOrder": null,
+    "groupMainOrder": null,
+    "groupMainOrderSn": null,
+    "groupOrderSns": null,
+    "groupOrderIds": null,
+    "groupOrderPrompt": null,
+    "deliveryTimeHasUpdated": false,
+    "deliveryTimeUpdateCutoff": null,
+    "historyDaySn": 5,
+    "historyPredictDeliveryTime": null,
+    "isKnightMeal": false,
+    "multiOrderPromptDesc": null,
+    "bookingSegmentDelivery": null,
+    "robotDelivery": false,
+    "oneToOneDirectDelivery": false
+  },
+  "headerExtraInfo": {
+    "countDown": null,
+    "statusDesc": ""
+  },
+  "liabilityInfo": null,
+  "compensationInfo": null,
+  "compensationsInfo": null,
+  "reverseOrderInfo": null,
+  "afterSaleViewModel": null,
+  "abnormalReportInfo": null,
+  "customerRemindInfo": null,
+  "userInfo": {
+    "consigneeName": "梅女士",
+    "consigneePhones": [],
+    "consigneeSecretPhones": [
+      "收餐人 151****0552"
+    ],
+    "consigneeAddress": "为保护顾客隐私已隐藏地址",
+    "hasModifiedAddress": null,
+    "lastConsigneeAddress": null,
+    "customerSelectCollectionPoi": null,
+    "orderBusinessType": "WAIMAI",
+    "addressExtra": null,
+    "extraPoiInfo": null,
+    "phoneAlertDescription": "15784500868转075（分机号），3小时内有效；若无法拨通，请用短信将订单号发至10690510777，将收到新的联系号码。",
+    "distance": "2.14km",
+    "lastDistance": "2.14km",
+    "showCustomerPhone": true,
+    "tips": [
+      {
+        "content": "超级会员",
+        "hint": "",
+        "url": null,
+        "pcUrl": null,
+        "color": null
+      },
+      {
+        "content": "收藏用户",
+        "hint": "",
+        "url": null,
+        "pcUrl": null,
+        "color": null
+      },
+      {
+        "content": "近180天第3次下单",
+        "hint": "",
+        "url": null,
+        "pcUrl": null,
+        "color": null
+      }
+    ],
+    "consigneeAddressImage": null,
+    "useConsigneeAddressImage": false,
+    "ticketCustomerPhones": [
+      "151****0552",
+      "收餐人 15784500868转075（分机号）"
+    ],
+    "showContractUserIm": false,
+    "inChangeFoods": false,
+    "showCannotContactHelp": true,
+    "cannotConcatHelpText": "联系不上",
+    "cannotConcatHelpImage": "https://gw.alicdn.com/imgextra/i3/O1CN01pQGsDf1SZaIH6FyYf_!!6000000002261-2-tps-60-60.png",
+    "sessionType": null,
+    "changeFoodV2Gray": true,
+    "changeFoodTip": null,
+    "userApplyChangeFoodTag": null
+  },
+  "mealPreparationInfoOld": null,
+  "mealPreparationInfo": {
+    "suggestContentTip": "20点02分 已出餐",
+    "commonShowTime": 473,
+    "timeCountDownType": null,
+    "minMealCompleteTimeCount": -251380,
+    "alert": "您备餐时间太短，请确认是否真实上报出餐？",
+    "suggestTitle": "出餐用时",
+    "mealTimeOut": false,
+    "mealComplete": true,
+    "showCompleteMealButton": null,
+    "enable": true,
+    "showActionTips": false,
+    "imageUrl": null,
+    "autoMealFinish": false,
+    "hideBookingOrderMealTimeOut": false,
+    "showStartMealButton": null,
+    "delayCallDelivery": false,
+    "allowanceReturnAmount": null,
+    "isPriorityCooking": null,
+    "priorityCookingRightLink": null
+  },
+  "deliveryInfo": {
+    "distTraceView": {
+      "traceView": {
+        "time": "20:19",
+        "status": "顾客已收餐",
+        "traceDesc": "骑士:田程礼",
+        "statusDesc": null,
+        "deliveryTag": null,
+        "descImg": "NONE",
+        "descParameter": null,
+        "traceViewImages": null,
+        "traceTip": null
+      },
+      "timelines": [
+        {
+          "time": "20:12",
+          "status": "骑士已取餐",
+          "traceDesc": null,
+          "statusDesc": null,
+          "deliveryTag": null,
+          "descImg": "NONE",
+          "descParameter": null,
+          "traceViewImages": null,
+          "traceTip": null
+        },
+        {
+          "time": "20:12",
+          "status": "骑士已到店",
+          "traceDesc": null,
+          "statusDesc": null,
+          "deliveryTag": null,
+          "descImg": "NONE",
+          "descParameter": null,
+          "traceViewImages": null,
+          "traceTip": null
+        },
+        {
+          "time": "20:00",
+          "status": "骑士已接单",
+          "traceDesc": null,
+          "statusDesc": null,
+          "deliveryTag": null,
+          "descImg": "NONE",
+          "descParameter": null,
+          "traceViewImages": null,
+          "traceTip": null
+        },
+        {
+          "time": "19:56",
+          "status": "骑士已接单",
+          "traceDesc": null,
+          "statusDesc": null,
+          "deliveryTag": null,
+          "descImg": "NONE",
+          "descParameter": null,
+          "traceViewImages": null,
+          "traceTip": null
+        },
+        {
+          "time": "19:54",
+          "status": "待分配骑士",
+          "traceDesc": null,
+          "statusDesc": null,
+          "deliveryTag": null,
+          "descImg": "NONE",
+          "descParameter": null,
+          "traceViewImages": null,
+          "traceTip": null
+        },
+        {
+          "time": "19:54",
+          "status": "待分配配送商",
+          "traceDesc": null,
+          "statusDesc": null,
+          "deliveryTag": null,
+          "descImg": "NONE",
+          "descParameter": null,
+          "traceViewImages": null,
+          "traceTip": null
+        },
+        {
+          "time": "19:54",
+          "status": "已呼叫配送",
+          "traceDesc": null,
+          "statusDesc": null,
+          "deliveryTag": null,
+          "descImg": "NONE",
+          "descParameter": null,
+          "traceViewImages": null,
+          "traceTip": null
+        },
+        {
+          "time": "19:54",
+          "status": "商家已接单",
+          "traceDesc": null,
+          "statusDesc": null,
+          "deliveryTag": null,
+          "descImg": "NONE",
+          "descParameter": null,
+          "traceViewImages": null,
+          "traceTip": null
+        }
+      ],
+      "countDown": 0,
+      "countDownTips": null,
+      "allTimelines": null
+    },
+    "deliveryDistance": null,
+    "deliveryTag": null,
+    "disDeliveryName": "蜂鸟准时达",
+    "tags": [],
+    "spuId": null,
+    "hasMoreContacts": true,
+    "showAddFee": false,
+    "evaluationRider": "UNCOMMENT",
+    "buttonList": null,
+    "refreshCountDown": null,
+    "buttonDisableCountDown": null,
+    "callDeliveryType": "ALL_PUSH",
+    "cpPartnerCode": null,
+    "cpTrackingId": null,
+    "cpPartnerName": null,
+    "notice": {
+      "notice": null,
+      "noticeType": null
+    },
+    "sessionType": null,
+    "deliveryState": "completed",
+    "robotStorageCode": null,
+    "robotName": null,
+    "orderId": null,
+    "disputeId": null,
+    "reshipOrderId": null,
+    "orderTags": null,
+    "showContractDeliveryIm": false
+  },
+  "foodInfo": {
+    "goodsCount": 8,
+    "goodsSpecies": 7,
+    "groups": [
+      {
+        "name": "",
+        "type": "NORMAL",
+        "items": [
+          {
+            "id": 2000001523973521,
+            "skuId": 300001560528405760,
+            "name": "招牌素菜（随机配）-小份",
+            "originalName": "招牌素菜（随机配）-小份",
+            "mealPreparation": "",
+            "categoryId": 1,
+            "price": 16.8,
+            "quantity": 1,
+            "total": 16.8,
+            "discount": 0,
+            "displayQuantity": true,
+            "additions": [],
+            "newSpecs": [
+              {
+                "name": "规格",
+                "value": "小份",
+                "extCode": null,
+                "values": null
+              }
+            ],
+            "attributes": [],
+            "extendCode": "",
+            "barCode": "",
+            "weight": 200,
+            "userPrice": 0,
+            "shopPrice": 0,
+            "vfoodId": 2000000764259885,
+            "partRefund": false,
+            "ingredients": [],
+            "ingredientsInfo": "",
+            "isCombo": false,
+            "comboItems": [],
+            "relatedItems": null,
+            "comboInfo": null,
+            "uniqueId": "387a736fe-8145-4cd7-b851-5018f736d48a",
+            "ingredientIds": null,
+            "foodGroup": null,
+            "foodType": 0,
+            "eleItemCode": null,
+            "upcCode": "",
+            "unitDesc": "200克",
+            "soldType": null
+          },
+          {
+            "id": 2000001524166526,
+            "skuId": 300001560726042900,
+            "name": "猪耳朵",
+            "originalName": "猪耳朵",
+            "mealPreparation": "",
+            "categoryId": 1,
+            "price": 9.5,
+            "quantity": 2,
+            "total": 19,
+            "discount": 0,
+            "displayQuantity": true,
+            "additions": [],
+            "newSpecs": [],
+            "attributes": [],
+            "extendCode": "",
+            "barCode": "",
+            "weight": 40,
+            "userPrice": 0,
+            "shopPrice": 0,
+            "vfoodId": 2000000764299311,
+            "partRefund": false,
+            "ingredients": [],
+            "ingredientsInfo": "",
+            "isCombo": false,
+            "comboItems": [],
+            "relatedItems": null,
+            "comboInfo": null,
+            "uniqueId": "1bf00fc24-ec54-430b-beaa-64ae35cd495b",
+            "ingredientIds": null,
+            "foodGroup": null,
+            "foodType": 0,
+            "eleItemCode": null,
+            "upcCode": "",
+            "unitDesc": "40克",
+            "soldType": null
+          },
+          {
+            "id": 2000001523963599,
+            "skuId": 300001560518245600,
+            "name": "素海蜇丝",
+            "originalName": "素海蜇丝",
+            "mealPreparation": "",
+            "categoryId": 1,
+            "price": 3.5,
+            "quantity": 1,
+            "total": 3.5,
+            "discount": 0,
+            "displayQuantity": true,
+            "additions": [],
+            "newSpecs": [],
+            "attributes": [],
+            "extendCode": "",
+            "barCode": "",
+            "weight": 40,
+            "userPrice": 0,
+            "shopPrice": 0,
+            "vfoodId": 2000000764586126,
+            "partRefund": false,
+            "ingredients": [],
+            "ingredientsInfo": "",
+            "isCombo": false,
+            "comboItems": [],
+            "relatedItems": null,
+            "comboInfo": null,
+            "uniqueId": "2bf82342f-a627-4ca6-9c9b-d43b6afd2c1b",
+            "ingredientIds": null,
+            "foodGroup": null,
+            "foodType": 0,
+            "eleItemCode": null,
+            "upcCode": "",
+            "unitDesc": "40克",
+            "soldType": null
+          },
+          {
+            "id": 2000001524067234,
+            "skuId": 300001560624367900,
+            "name": "点右上角♡收藏 一勺花生米",
+            "originalName": "点右上角♡收藏 一勺花生米",
+            "mealPreparation": "",
+            "categoryId": 1,
+            "price": 3.5,
+            "quantity": 1,
+            "total": 3.5,
+            "discount": 0,
+            "displayQuantity": true,
+            "additions": [],
+            "newSpecs": [],
+            "attributes": [],
+            "extendCode": "",
+            "barCode": "",
+            "weight": 1,
+            "userPrice": 0,
+            "shopPrice": 0,
+            "vfoodId": 2000000764373627,
+            "partRefund": false,
+            "ingredients": [],
+            "ingredientsInfo": "",
+            "isCombo": false,
+            "comboItems": [],
+            "relatedItems": null,
+            "comboInfo": null,
+            "uniqueId": "593c21f6f-1505-44ae-bdae-7c5ab278aa84",
+            "ingredientIds": null,
+            "foodGroup": null,
+            "foodType": 0,
+            "eleItemCode": null,
+            "upcCode": "",
+            "unitDesc": "1瓶",
+            "soldType": null
+          },
+          {
+            "id": 2000001523934325,
+            "skuId": 300001560488269060,
+            "name": "♥口味必选哦（如不勾选与备注冲突以此为准哈）[中辣+不麻+香菜+蒜末+要凉拌的（口味最好）]",
+            "originalName": "♥口味必选哦（如不勾选与备注冲突以此为准哈）",
+            "mealPreparation": "",
+            "categoryId": 1,
+            "price": 0,
+            "quantity": 1,
+            "total": 0,
+            "discount": 0,
+            "displayQuantity": true,
+            "additions": [],
+            "newSpecs": [],
+            "attributes": [
+              {
+                "name": "辣度",
+                "value": "中辣",
+                "extCode": null,
+                "values": null
+              },
+              {
+                "name": "麻度",
+                "value": "不麻",
+                "extCode": null,
+                "values": null
+              },
+              {
+                "name": "香菜",
+                "value": "香菜",
+                "extCode": null,
+                "values": null
+              },
+              {
+                "name": "蒜末",
+                "value": "蒜末",
+                "extCode": null,
+                "values": null
+              },
+              {
+                "name": "温度",
+                "value": "要凉拌的（口味最好）",
+                "extCode": null,
+                "values": null
+              }
+            ],
+            "extendCode": "",
+            "barCode": "",
+            "weight": 1,
+            "userPrice": 0,
+            "shopPrice": 0,
+            "vfoodId": 2000000764477386,
+            "partRefund": false,
+            "ingredients": [],
+            "ingredientsInfo": "",
+            "isCombo": false,
+            "comboItems": [],
+            "relatedItems": null,
+            "comboInfo": null,
+            "uniqueId": "4e461b894-4613-41f4-b802-93395543701f",
+            "ingredientIds": null,
+            "foodGroup": null,
+            "foodType": 0,
+            "eleItemCode": null,
+            "upcCode": "",
+            "unitDesc": "1锅",
+            "soldType": null
+          },
+          {
+            "id": 2000001524092029,
+            "skuId": 300001560649757950,
+            "name": "点右上角♡收藏  随机荤菜一份",
+            "originalName": "点右上角♡收藏  随机荤菜一份",
+            "mealPreparation": "",
+            "categoryId": 1,
+            "price": 5,
+            "quantity": 1,
+            "total": 5,
+            "discount": 0,
+            "displayQuantity": true,
+            "additions": [],
+            "newSpecs": [],
+            "attributes": [],
+            "extendCode": "",
+            "barCode": "",
+            "weight": 1,
+            "userPrice": 0,
+            "shopPrice": 0,
+            "vfoodId": 2000000764413368,
+            "partRefund": false,
+            "ingredients": [],
+            "ingredientsInfo": "",
+            "isCombo": false,
+            "comboItems": [],
+            "relatedItems": null,
+            "comboInfo": null,
+            "uniqueId": "6badeaeb4-2cf7-42e3-8093-418ca08621ca",
+            "ingredientIds": null,
+            "foodGroup": null,
+            "foodType": 0,
+            "eleItemCode": null,
+            "upcCode": "",
+            "unitDesc": "1人份",
+            "soldType": null
+          },
+          {
+            "id": 2000001523934319,
+            "skuId": 300001560488262900,
+            "name": "水晶凉皮（口感偏硬）",
+            "originalName": "水晶凉皮（口感偏硬）",
+            "mealPreparation": "",
+            "categoryId": 1,
+            "price": 2.88,
+            "quantity": 1,
+            "total": 2.88,
+            "discount": 0,
+            "displayQuantity": true,
+            "additions": [],
+            "newSpecs": [],
+            "attributes": [],
+            "extendCode": "",
+            "barCode": "",
+            "weight": 40,
+            "userPrice": 0,
+            "shopPrice": 0,
+            "vfoodId": 2000000764477381,
+            "partRefund": false,
+            "ingredients": [],
+            "ingredientsInfo": "",
+            "isCombo": false,
+            "comboItems": [],
+            "relatedItems": null,
+            "comboInfo": null,
+            "uniqueId": "04106ae24-6b91-42dd-a453-a4664b5c0d45",
+            "ingredientIds": null,
+            "foodGroup": null,
+            "foodType": 0,
+            "eleItemCode": null,
+            "upcCode": "",
+            "unitDesc": "40克",
+            "soldType": null
+          }
+        ],
+        "newItems": [],
+        "relatedItems": []
+      },
+      {
+        "name": "其它费用",
+        "type": "EXTRA",
+        "items": [
+          {
+            "id": -70000,
+            "skuId": -1,
+            "name": "餐盒",
+            "originalName": "餐盒",
+            "mealPreparation": "",
+            "categoryId": 102,
+            "price": 1.4,
+            "quantity": 1,
+            "total": 1.4,
+            "discount": 0,
+            "displayQuantity": false,
+            "additions": [],
+            "newSpecs": null,
+            "attributes": null,
+            "extendCode": "",
+            "barCode": "",
+            "weight": null,
+            "userPrice": 0,
+            "shopPrice": 0,
+            "vfoodId": 0,
+            "partRefund": false,
+            "ingredients": [],
+            "ingredientsInfo": null,
+            "isCombo": false,
+            "comboItems": [],
+            "relatedItems": null,
+            "comboInfo": null,
+            "uniqueId": null,
+            "ingredientIds": null,
+            "foodGroup": null,
+            "foodType": 0,
+            "eleItemCode": null,
+            "upcCode": "",
+            "unitDesc": null,
+            "soldType": null
+          }
+        ],
+        "newItems": [],
+        "relatedItems": []
+      }
+    ],
+    "packageFee": 1.4,
+    "packageQuantity": 1,
+    "deliveryFee": 0,
+    "goodsPackagingName": null
+  },
+  "remarkInfo": {
+    "giverPhone": "",
+    "greeting": null,
+    "remark": "依据餐量提供餐具",
+    "lastRemark": null,
+    "invoiceTitle": null,
+    "remarkPrompt": ""
+  },
+  "settlementInfo": {
+    "payment": "ONLINE",
+    "paymentStatus": "SUCCESS",
+    "feeTag": null,
+    "tagPopTips": null,
+    "merchantActivityInfo": {
+      "total": "18.00",
+      "totalSign": "NEGATIVE",
+      "savedAmount": null,
+      "title": "商家对顾客的活动补贴",
+      "tips": null,
+      "type": "MERCHANT_ACTIVITY_SUBSIDY",
+      "feeList": [],
+      "feeGroup": [
+        {
+          "name": null,
+          "bgColor": "#f8f8f8",
+          "fees": [
+            {
+              "name": "单品特价-点右上角♡收藏  随机荤菜一份",
+              "additionalName": null,
+              "price": "2.50",
+              "priceSign": "NEGATIVE",
+              "priceDesc": null,
+              "feeComeFromDesc": "商家补贴2.50元，合计2.50元",
+              "popTips": null,
+              "originPrice": null,
+              "description": null,
+              "bgColor": null,
+              "link": null,
+              "feeItems": null
+            }
+          ],
+          "borderLabel": null,
+          "popTips": null,
+          "actualPrice": null,
+          "actualPriceDesc": null,
+          "originPrice": null
+        },
+        {
+          "name": null,
+          "bgColor": "#f8f8f8",
+          "fees": [
+            {
+              "name": "替用户承担配送费",
+              "additionalName": null,
+              "price": "2.50",
+              "priceSign": "NEGATIVE",
+              "priceDesc": null,
+              "feeComeFromDesc": "商家补贴2.50元，合计2.50元",
+              "popTips": null,
+              "originPrice": null,
+              "description": null,
+              "bgColor": null,
+              "link": null,
+              "feeItems": null
+            }
+          ],
+          "borderLabel": null,
+          "popTips": null,
+          "actualPrice": null,
+          "actualPriceDesc": null,
+          "originPrice": null
+        },
+        {
+          "name": null,
+          "bgColor": "#f8f8f8",
+          "fees": [
+            {
+              "name": "爆单红包追加金额",
+              "additionalName": null,
+              "price": "3.00",
+              "priceSign": "NEGATIVE",
+              "priceDesc": null,
+              "feeComeFromDesc": "商家补贴3.00元，合计3.00元",
+              "popTips": null,
+              "originPrice": null,
+              "description": null,
+              "bgColor": null,
+              "link": null,
+              "feeItems": null
+            }
+          ],
+          "borderLabel": null,
+          "popTips": null,
+          "actualPrice": null,
+          "actualPriceDesc": null,
+          "originPrice": null
+        },
+        {
+          "name": null,
+          "bgColor": "#f8f8f8",
+          "fees": [
+            {
+              "name": "用户代金券",
+              "additionalName": null,
+              "price": "5.00",
+              "priceSign": "NEGATIVE",
+              "priceDesc": null,
+              "feeComeFromDesc": "商家补贴5.00元，合计5.00元",
+              "popTips": null,
+              "originPrice": null,
+              "description": null,
+              "bgColor": null,
+              "link": null,
+              "feeItems": null
+            }
+          ],
+          "borderLabel": null,
+          "popTips": null,
+          "actualPrice": null,
+          "actualPriceDesc": null,
+          "originPrice": null
+        },
+        {
+          "name": null,
+          "bgColor": "#f8f8f8",
+          "fees": [
+            {
+              "name": "满减活动",
+              "additionalName": null,
+              "price": "2.00",
+              "priceSign": "NEGATIVE",
+              "priceDesc": null,
+              "feeComeFromDesc": "商家补贴2.00元，合计2.00元",
+              "popTips": {
+                "title": "满减活动",
+                "content": "“店铺满减”是作用于店铺订单的一种优惠形式，可根据店铺的客单设置不同的优惠门槛及力度，最多可设置五档门槛及优惠金额。"
+              },
+              "originPrice": null,
+              "description": null,
+              "bgColor": null,
+              "link": null,
+              "feeItems": null
+            }
+          ],
+          "borderLabel": null,
+          "popTips": null,
+          "actualPrice": null,
+          "actualPriceDesc": null,
+          "originPrice": null
+        },
+        {
+          "name": null,
+          "bgColor": "#f8f8f8",
+          "fees": [
+            {
+              "name": "单品特价-点右上角♡收藏 一勺花生米",
+              "additionalName": null,
+              "price": "3.00",
+              "priceSign": "NEGATIVE",
+              "priceDesc": null,
+              "feeComeFromDesc": "商家补贴3.00元，合计3.00元",
+              "popTips": null,
+              "originPrice": null,
+              "description": null,
+              "bgColor": null,
+              "link": null,
+              "feeItems": null
+            }
+          ],
+          "borderLabel": null,
+          "popTips": null,
+          "actualPrice": null,
+          "actualPriceDesc": null,
+          "originPrice": null
+        }
+      ],
+      "totalDesc": null,
+      "popTips": false,
+      "totalSupplement": null,
+      "feeRuleDesc": [
+        {
+          "desc": "商家对顾客的活动补贴=店铺活动补贴+单品活动补贴+配送费活动补贴",
+          "popTips": null
+        }
+      ],
+      "feeDetailDesc": "以下是商家自主为顾客设置的活动补贴",
+      "feeLink": null
+    },
+    "merchantItemActivityInfo": null,
+    "merchantDeliveryActivityInfo": null,
+    "deliveryBreakDiscount": null,
+    "platformServiceFeeInfo": null,
+    "technologyServiceFeeInfo": {
+      "total": "2.32",
+      "totalSign": "NEGATIVE",
+      "savedAmount": null,
+      "title": "技术服务费(佣金)",
+      "tips": null,
+      "type": "COMMISSION_X_PLUS_Y",
+      "feeList": [],
+      "feeGroup": [
+        {
+          "name": null,
+          "bgColor": "#f8f8f8",
+          "fees": [
+            {
+              "name": "技术服务费",
+              "additionalName": null,
+              "price": "2.32",
+              "priceSign": "NEGATIVE",
+              "priceDesc": null,
+              "feeComeFromDesc": null,
+              "popTips": null,
+              "originPrice": null,
+              "description": null,
+              "bgColor": null,
+              "link": null,
+              "feeItems": null
+            }
+          ],
+          "borderLabel": null,
+          "popTips": null,
+          "actualPrice": null,
+          "actualPriceDesc": null,
+          "originPrice": null
+        }
+      ],
+      "totalDesc": null,
+      "popTips": false,
+      "totalSupplement": null,
+      "feeRuleDesc": [
+        {
+          "desc": "技术服务费合计=商家优惠后金额*抽佣费率",
+          "popTips": null
+        }
+      ],
+      "feeDetailDesc": "包含信息展示、交易结算、经营分析、客服咨询、系统维护等费用。",
+      "feeLink": null
+    },
+    "shopDeliveryFeeInfo": {
+      "total": "4.62",
+      "totalSign": "NEGATIVE",
+      "savedAmount": null,
+      "title": "配送服务费",
+      "tips": null,
+      "type": null,
+      "feeList": [],
+      "feeGroup": [
+        {
+          "name": null,
+          "bgColor": "#f8f8f8",
+          "fees": [
+            {
+              "name": "距离收费",
+              "additionalName": null,
+              "price": "2.7",
+              "priceSign": "NEGATIVE",
+              "priceDesc": null,
+              "feeComeFromDesc": "导航距离2.14km",
+              "popTips": null,
+              "originPrice": null,
+              "description": "导航距离2.14km",
+              "bgColor": null,
+              "link": null,
+              "feeItems": [
+                {
+                  "name": "0.0~3.0公里",
+                  "price": "2.7",
+                  "priceSign": "NEGATIVE",
+                  "popTips": null
+                }
+              ]
+            }
+          ],
+          "borderLabel": null,
+          "popTips": null,
+          "actualPrice": null,
+          "actualPriceDesc": null,
+          "originPrice": null
+        },
+        {
+          "name": null,
+          "bgColor": "#f8f8f8",
+          "fees": [
+            {
+              "name": "订单价格收费",
+              "additionalName": null,
+              "price": "1.92",
+              "priceSign": "NEGATIVE",
+              "priceDesc": null,
+              "feeComeFromDesc": null,
+              "popTips": null,
+              "originPrice": null,
+              "description": "本单收费基数0.0元",
+              "bgColor": "",
+              "link": null,
+              "feeItems": []
+            }
+          ],
+          "borderLabel": null,
+          "popTips": null,
+          "actualPrice": null,
+          "actualPriceDesc": null,
+          "originPrice": null
+        }
+      ],
+      "totalDesc": null,
+      "popTips": false,
+      "totalSupplement": null,
+      "feeRuleDesc": [
+        {
+          "desc": "配送服务费合计=基础物流费+时段收费+距离收费+订单价格收费+节假日收费",
+          "popTips": null
+        }
+      ],
+      "feeDetailDesc": "包含配送服务、骑手管理、配送客服咨询、配送系统建设及系统维护等费用（配送服务费受距离、时段等多因素影响，可能出现较大波动）",
+      "feeLink": null
+    },
+    "subTotalFeeInfo": {
+      "total": "34.08",
+      "totalSign": "YUAN",
+      "savedAmount": null,
+      "title": "商家优惠后金额",
+      "tips": null,
+      "type": null,
+      "feeList": [],
+      "feeGroup": [],
+      "totalDesc": null,
+      "popTips": false,
+      "totalSupplement": null,
+      "feeRuleDesc": null,
+      "feeDetailDesc": null,
+      "feeLink": null
+    },
+    "newPlatformServiceFeeInfo": null,
+    "publicWelfareFeeInfo": null,
+    "otherFeeInfo": {
+      "total": "1.34",
+      "totalSign": "NEGATIVE",
+      "savedAmount": null,
+      "title": "其他支出",
+      "tips": null,
+      "type": null,
+      "feeList": [],
+      "feeGroup": [
+        {
+          "name": null,
+          "bgColor": "#f8f8f8",
+          "fees": [
+            {
+              "name": "爆单红包增量出资",
+              "additionalName": null,
+              "price": "1.00",
+              "priceSign": "NEGATIVE",
+              "priceDesc": null,
+              "feeComeFromDesc": null,
+              "popTips": null,
+              "originPrice": null,
+              "description": null,
+              "bgColor": null,
+              "link": null,
+              "feeItems": null
+            }
+          ],
+          "borderLabel": null,
+          "popTips": null,
+          "actualPrice": null,
+          "actualPriceDesc": null,
+          "originPrice": null
+        },
+        {
+          "name": null,
+          "bgColor": "#f8f8f8",
+          "fees": [
+            {
+              "name": "增值服务",
+              "additionalName": "门店推广",
+              "price": "0.34",
+              "priceSign": "NEGATIVE",
+              "priceDesc": null,
+              "feeComeFromDesc": null,
+              "popTips": {
+                "title": "增值服务",
+                "content": "按照随单转签约费率扣费，T+4转入到店铺推广现金账户中，用于推广投放"
+              },
+              "originPrice": null,
+              "description": null,
+              "bgColor": null,
+              "link": null,
+              "feeItems": null
+            }
+          ],
+          "borderLabel": null,
+          "popTips": null,
+          "actualPrice": null,
+          "actualPriceDesc": null,
+          "originPrice": null
+        }
+      ],
+      "totalDesc": null,
+      "popTips": false,
+      "totalSupplement": null,
+      "feeRuleDesc": null,
+      "feeDetailDesc": null,
+      "feeLink": null
+    },
+    "expectedIncomeInfo": {
+      "total": "25.80",
+      "totalSign": null,
+      "savedAmount": null,
+      "title": "预计收入",
+      "tips": null,
+      "type": null,
+      "feeList": [],
+      "feeGroup": [],
+      "totalDesc": null,
+      "popTips": false,
+      "totalSupplement": null,
+      "feeRuleDesc": null,
+      "feeDetailDesc": null,
+      "feeLink": null
+    },
+    "customerPaidInfo": {
+      "total": "32.58",
+      "totalSign": "YUAN",
+      "savedAmount": null,
+      "title": "顾客实际支付",
+      "tips": "顾客实际支付=小计+配送费-商户补贴-平台补贴-代理商补贴-用户出资+畅享金用户出资+纯享金用户出资+联盟畅享金用户出资",
+      "type": "CUSTOMER_PAY",
+      "feeList": [],
+      "feeGroup": [
+        {
+          "name": null,
+          "bgColor": "#f8f8f8",
+          "fees": [
+            {
+              "name": "商家优惠后金额",
+              "additionalName": null,
+              "price": "34.08",
+              "priceSign": "YUAN",
+              "priceDesc": null,
+              "feeComeFromDesc": "已含打包费，若商家设置了配送费活动补贴，则已扣除商家承担的配送费。",
+              "popTips": null,
+              "originPrice": null,
+              "description": null,
+              "bgColor": null,
+              "link": null,
+              "feeItems": null
+            }
+          ],
+          "borderLabel": null,
+          "popTips": null,
+          "actualPrice": null,
+          "actualPriceDesc": null,
+          "originPrice": null
+        },
+        {
+          "name": null,
+          "bgColor": "#f8f8f8",
+          "fees": [
+            {
+              "name": "顾客配送费原价",
+              "additionalName": null,
+              "price": "2.50",
+              "priceSign": "YUAN",
+              "priceDesc": null,
+              "feeComeFromDesc": null,
+              "popTips": null,
+              "originPrice": null,
+              "description": null,
+              "bgColor": null,
+              "link": null,
+              "feeItems": null
+            }
+          ],
+          "borderLabel": null,
+          "popTips": null,
+          "actualPrice": null,
+          "actualPriceDesc": null,
+          "originPrice": null
+        },
+        {
+          "name": null,
+          "bgColor": "#f8f8f8",
+          "fees": [
+            {
+              "name": "平台活动补贴（含合作商/第三方）",
+              "additionalName": null,
+              "price": "4.00",
+              "priceSign": "NEGATIVE",
+              "priceDesc": null,
+              "feeComeFromDesc": null,
+              "popTips": null,
+              "originPrice": null,
+              "description": null,
+              "bgColor": null,
+              "link": null,
+              "feeItems": [
+                {
+                  "name": "用户代金券",
+                  "price": "4.00",
+                  "priceSign": "NEGATIVE",
+                  "popTips": null
+                }
+              ]
+            }
+          ],
+          "borderLabel": null,
+          "popTips": null,
+          "actualPrice": null,
+          "actualPriceDesc": null,
+          "originPrice": null
+        }
+      ],
+      "totalDesc": null,
+      "popTips": false,
+      "totalSupplement": null,
+      "feeRuleDesc": [
+        {
+          "desc": "顾客实际支付=商家优惠后金额+顾客配送费原价-平台活动补贴",
+          "popTips": null
+        }
+      ],
+      "feeDetailDesc": null,
+      "feeLink": null
+    },
+    "expectedIncomeDesc": "预计收入=商家优惠后金额-其他支出-技术服务费(佣金)-配送服务费",
+    "merchantActivityDowngrade": false,
+    "platformServiceFeeDowngrade": false,
+    "newPlatformServiceFeeDowngrade": false,
+    "publicWelfareFeeDowngrade": false,
+    "expectedIncomeDowngrade": true,
+    "customerPaidDowngrade": false,
+    "downgraded": false,
+    "orderTotalPrice": 52.08
+  },
+  "footer": {
+    "showRefundOrderButton": null,
+    "showPartRefundButton": false,
+    "showRefundButton": false,
+    "noRefundOrderReason": "",
+    "showInvalidOrderButton": false,
+    "cancelOrderInteractionGray": true,
+    "showCancel": false,
+    "showPartCancel": false,
+    "showChangeFood": false,
+    "showConfirmOrderButton": false,
+    "confirmPrompt": null,
+    "showPrintOrderButton": true,
+    "leftConfirmTime": -1,
+    "callDeliveryType": "DISABLE",
+    "autoAccept": false,
+    "chaoQuGouLowIncome": false,
+    "leftCanBeConfirmTime": null,
+    "showReissueFoodButton": false
+  },
+  "grayFeature": {
+    "ticketPrintContextSwitch": false,
+    "newUserPhoneGraySwitch": true,
+    "newEstimatedIncomeSwitch": false,
+    "newFeeItemViewSwitch": true,
+    "afterSaleSwitch": false,
+    "reissueOrderSwitch": null,
+    "foodSafetyNegotiateSwitch": null,
+    "foodInsureSwitch": null,
+    "changeFoodV2Gray": true
+  },
+  "printDataInfo": {
+    "ticketConsigneeAddress": "为保护顾客隐私已隐藏地址",
+    "statusForPrint": "订单完成",
+    "userTags": [
+      "超级会员",
+      "收藏用户"
+    ],
+    "printInfo": [
+      {
+        "printContent": "--订单完成--"
+      }
+    ],
+    "orderSourceTag": "淘宝闪购",
+    "baiduWaimai": false,
+    "giverPhone": "",
+    "greeting": null,
+    "customerActualFee": 0,
+    "ticketPrintContext": {
+      "phoneAlert": "15784500868转075（分机号），3小时内有效；若无法拨通，请用短信将订单号发至10690510777，将收到新的联系号码。",
+      "predictTime": "01-12 20:23",
+      "totalDiscount": -19.5,
+      "totalAmount": 52.08,
+      "newPrintInfos": [
+        "订单已完成"
+      ]
+    },
+    "bookedTime": null,
+    "activities": [
+      {
+        "categoryId": 12,
+        "type": "102",
+        "source": null,
+        "name": "满减活动",
+        "desc": "“店铺满减”是作用于店铺订单的一种优惠形式，可根据店铺的客单设置不同的优惠门槛及力度，最多可设置五档门槛及优惠金额。",
+        "couponCode": null,
+        "amount": -2,
+        "elemePart": 0,
+        "restaurantPart": 2,
+        "familyPart": 0,
+        "userPart": 0,
+        "id": 32437701427,
+        "metaId": 5086964572,
+        "bizExtra": {
+          "crmPromotion": false,
+          "giftPrd": null,
+          "strategyType": -1,
+          "activityUserTag": null,
+          "allowanceInfo": null
+        },
+        "shopGoldSubsidy": 0,
+        "bizExtraMsg": "{\"apCode\":\"waimai_shop_promotion\",\"crmPromotion\":false,\"isReverseCircle\":\"false\",\"raiseFlag\":false,\"raiseGroup\":-1,\"raiseType\":-1,\"strategyType\":-1,\"tags\":{\"alscId\":\"2509094360760878073\"}}",
+        "orderAllPartiesPartList": [
+          {
+            "partName": "商家补贴",
+            "partAmount": "2.0"
+          }
+        ],
+        "foodId": null,
+        "foodIds": []
+      },
+      {
+        "categoryId": 11,
+        "type": "4",
+        "source": null,
+        "name": "单品特价",
+        "desc": null,
+        "couponCode": null,
+        "amount": -3,
+        "elemePart": 0,
+        "restaurantPart": 3,
+        "familyPart": 0,
+        "userPart": 0,
+        "id": 31248065621,
+        "metaId": 4799498212,
+        "bizExtra": {
+          "crmPromotion": false,
+          "giftPrd": null,
+          "strategyType": -1,
+          "activityUserTag": null,
+          "allowanceInfo": null
+        },
+        "shopGoldSubsidy": 0,
+        "bizExtraMsg": "{\"apCode\":\"waimai_item_promotion\",\"crmPromotion\":false,\"isReverseCircle\":\"false\",\"raiseFlag\":false,\"raiseGroup\":-1,\"raiseType\":-1,\"strategyType\":-1,\"tags\":{\"alscId\":\"2503074715505263073\"}}",
+        "orderAllPartiesPartList": [
+          {
+            "partName": "商家补贴",
+            "partAmount": "3.0"
+          }
+        ],
+        "foodId": 2000001524067234,
+        "foodIds": [
+          2000001524067234
+        ]
+      },
+      {
+        "categoryId": 11,
+        "type": "4",
+        "source": null,
+        "name": "单品特价",
+        "desc": null,
+        "couponCode": null,
+        "amount": -2.5,
+        "elemePart": 0,
+        "restaurantPart": 2.5,
+        "familyPart": 0,
+        "userPart": 0,
+        "id": 31248065645,
+        "metaId": 4799498212,
+        "bizExtra": {
+          "crmPromotion": false,
+          "giftPrd": null,
+          "strategyType": -1,
+          "activityUserTag": null,
+          "allowanceInfo": null
+        },
+        "shopGoldSubsidy": 0,
+        "bizExtraMsg": "{\"apCode\":\"waimai_item_promotion\",\"crmPromotion\":false,\"isReverseCircle\":\"false\",\"raiseFlag\":false,\"raiseGroup\":-1,\"raiseType\":-1,\"strategyType\":-1,\"tags\":{\"alscId\":\"2503074643122050073\"}}",
+        "orderAllPartiesPartList": [
+          {
+            "partName": "商家补贴",
+            "partAmount": "2.5"
+          }
+        ],
+        "foodId": 2000001524092029,
+        "foodIds": [
+          2000001524092029
+        ]
+      },
+      {
+        "categoryId": 15,
+        "type": "425",
+        "source": "425",
+        "name": "爆单红包追加金额",
+        "desc": null,
+        "couponCode": "425",
+        "amount": -3,
+        "elemePart": 0,
+        "restaurantPart": 3,
+        "familyPart": 0,
+        "userPart": 0,
+        "id": 430028783490793800,
+        "metaId": 0,
+        "bizExtra": null,
+        "shopGoldSubsidy": 0,
+        "bizExtraMsg": null,
+        "orderAllPartiesPartList": [
+          {
+            "partName": "商家补贴",
+            "partAmount": "3.0"
+          }
+        ],
+        "foodId": null,
+        "foodIds": null
+      },
+      {
+        "categoryId": 15,
+        "type": "2003",
+        "source": "2003",
+        "name": "用户代金券",
+        "desc": "",
+        "couponCode": "2003",
+        "amount": -9,
+        "elemePart": 4,
+        "restaurantPart": 5,
+        "familyPart": 0,
+        "userPart": 0,
+        "id": 429832604174549300,
+        "metaId": 0,
+        "bizExtra": null,
+        "shopGoldSubsidy": 0,
+        "bizExtraMsg": null,
+        "orderAllPartiesPartList": [
+          {
+            "partName": "商家补贴",
+            "partAmount": "5.0"
+          },
+          {
+            "partName": "平台补贴",
+            "partAmount": "4.0"
+          }
+        ],
+        "foodId": null,
+        "foodIds": null
+      }
+    ],
+    "hongbao": 0,
+    "deliveryFeeTotal": 2.5,
+    "vipDeliveryFeeDiscount": 0,
+    "payAmount": 32.58,
+    "printLogo": true,
+    "printBarCode": false,
+    "deliveryTypeLabel": null,
+    "logisticsSortingCode": null,
+    "hideUserInfoForShopTicket": true,
+    "hideAddressForUserTicket": true,
+    "privacyForChangeSelfDelivery": true,
+    "privacyProtectionRemark": "为保护顾客隐私，顾客地址已隐藏，请使用淘宝闪购商家端或者配送端查看。",
+    "hidePhoneForUserTicket": true
+  },
+  "insuranceInfo": {
+    "foodSafety": null
+  },
+  "noDisturbingInRest": null,
+  "reissueDeliveryInfos": null,
+  "foodSafetyNegotiateInfo": null,
+  "compareDate": null
+}

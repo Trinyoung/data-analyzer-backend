@@ -5,6 +5,7 @@ import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderDto } from './dto/update-order.dto';
 import { QueryOrdersDto, Platform } from './dto/query-orders.dto';
 import { OrderStatsDto, StatsType } from './dto/order-stats.dto';
+import { OrderFieldConverterService } from './services/order-field-converter.service';
 import { JdOrder, JdOrderDocument } from '../jd-sync/schemas/jd-order.schema';
 import {
   ElemeOrder,
@@ -26,6 +27,7 @@ export class OrderService {
     private elemeOrderModel: Model<ElemeOrderDocument>,
     @InjectModel(MeituanOrder.name)
     private meituanOrderModel: Model<MeituanOrderDocument>,
+    private orderFieldConverter: OrderFieldConverterService,
   ) {}
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -234,15 +236,52 @@ export class OrderService {
 
     // 分页
     const total = allOrders.length;
-    const paginatedOrders = allOrders.slice(skip, skip + pageSize);
     
-    // 格式化订单数据，只返回需要的字段
-    const formattedOrders = paginatedOrders.map((order) =>
-      this.formatOrderForList(order),
-    );
+    // 计算分页参数
+    // skip: 跳过的记录数
+    const actualSkip = Math.max(0, Math.min(skip, total));
+    // 计算本页应该返回的数量（最后一页可能少于pageSize）
+    const endIndex = Math.min(actualSkip + pageSize, total);
+    const expectedCount = endIndex - actualSkip;
+    
+    // 分页切片：从 actualSkip 到 endIndex（不包括 endIndex）
+    const paginatedOrders = allOrders.slice(actualSkip, endIndex);
+    
+    // 验证返回数量是否符合预期
+    if (paginatedOrders.length !== expectedCount) {
+      this.logger.warn(
+        `分页数量异常 - 期望: ${expectedCount}, 实际: ${paginatedOrders.length}, skip: ${actualSkip}, endIndex: ${endIndex}, total: ${total}, pageSize: ${pageSize}`,
+      );
+    }
+    
+    // 确保返回的数量不超过pageSize（正常情况下应该等于expectedCount，但添加额外检查）
+    const finalOrders = paginatedOrders.slice(0, pageSize);
+    
+    // 使用统一的字段转换服务格式化订单数据
+    const formattedOrders = finalOrders.map((order) => {
+      const platformName = order.platform || 'unknown';
+      const unifiedOrder = this.orderFieldConverter.convertToUnifiedFormat(order, platformName);
+      
+      // 转换为API响应格式（日期转为ISO字符串）
+      return {
+        ...unifiedOrder,
+        orderDate: unifiedOrder.orderDate instanceof Date 
+          ? unifiedOrder.orderDate.toISOString() 
+          : unifiedOrder.orderDate,
+        pickupTime: unifiedOrder.pickupTime instanceof Date 
+          ? unifiedOrder.pickupTime.toISOString() 
+          : unifiedOrder.pickupTime,
+        deliveryTime: unifiedOrder.deliveryTime instanceof Date 
+          ? unifiedOrder.deliveryTime.toISOString() 
+          : unifiedOrder.deliveryTime,
+        syncedAt: unifiedOrder.syncedAt instanceof Date 
+          ? unifiedOrder.syncedAt.toISOString() 
+          : unifiedOrder.syncedAt,
+      };
+    });
     
     this.logger.log(
-      `订单查询完成 - 平台: ${platform}, 总数: ${total}, 分页: ${page}/${Math.ceil(total / pageSize)}, 各平台数量: ${JSON.stringify(totalCounts)}`,
+      `订单查询完成 - 平台: ${platform}, 总数: ${total}, 分页: ${page}/${Math.ceil(total / pageSize)}, 返回数量: ${formattedOrders.length} (pageSize: ${pageSize}), 各平台数量: ${JSON.stringify(totalCounts)}`,
     );
 
     return {
@@ -268,320 +307,6 @@ export class OrderService {
     };
   }
 
-  /**
-   * 格式化订单数据，只返回列表需要的字段
-   * 返回字段：平台名称、订单编号、下单时间、商品、送达时间、支付金额、预计收入、商品优惠后金额、配送金额、订单状态
-   */
-  private formatOrderForList(order: any): any {
-    const platform = order.platform || 'unknown';
-    const orderData = order.orderData || {};
-
-    // 提取订单编号
-    const orderNo = this.extractOrderNo(order, platform);
-
-    // 提取商品信息
-    const products = this.extractProducts(order, platform);
-
-    // 提取下单时间
-    const orderTime = order.orderDate || order.createTime || null;
-
-    // 提取送达时间
-    const deliveryTime = this.extractDeliveryTime(order, platform);
-
-    // 支付金额
-    const paymentAmount = order.actualAmount || 0;
-
-    // 预计收入（从 estimatedAmount 字段提取）
-    const expectedIncome = this.extractEstimatedAmount(order, platform);
-
-    // 商品优惠后金额
-    const discountedAmount = this.extractDiscountedAmount(order, platform);
-
-    // 配送金额
-    const deliveryFee = this.extractDeliveryFee(order, platform);
-
-    // 订单状态
-    const status = order.status || '未知';
-
-    return {
-      platform: this.getPlatformName(platform),
-      orderNo,
-      orderTime: orderTime ? new Date(orderTime).toISOString() : null,
-      products,
-      deliveryTime: deliveryTime ? new Date(deliveryTime).toISOString() : null,
-      paymentAmount,
-      expectedIncome,
-      discountedAmount,
-      deliveryFee,
-      status,
-    };
-  }
-
-  /**
-   * 提取商品信息
-   */
-  private extractProducts(order: any, platform: string): string {
-    const orderData = order.orderData || {};
-
-    try {
-      if (platform === 'eleme') {
-        // 饿了么：orderData.foodInfo.groups[].items[]
-        const foodInfo = orderData.foodInfo;
-        if (foodInfo && foodInfo.groups) {
-          const items: string[] = [];
-          foodInfo.groups.forEach((group: any) => {
-            if (group.items && Array.isArray(group.items)) {
-              group.items.forEach((item: any) => {
-                const name = item.name || '未知商品';
-                const quantity = item.quantity || 1;
-                items.push(`${name} x${quantity}`);
-              });
-            }
-          });
-          return items.join('; ') || '无商品信息';
-        }
-      } else if (platform === 'meituan') {
-        // 美团：orderData.orderInfo 或 orderData.commonInfo
-        const orderInfo = orderData.orderInfo || {};
-        const commonInfo = orderData.commonInfo || {};
-        
-        // 尝试从不同位置提取商品信息
-        const detail = orderInfo.detail || commonInfo.detail || {};
-        const foodList = detail.foodList || detail.foods || [];
-        
-        if (foodList.length > 0) {
-          const items = foodList.map((food: any) => {
-            const name = food.name || food.foodName || '未知商品';
-            const quantity = food.quantity || food.count || 1;
-            return `${name} x${quantity}`;
-          });
-          return items.join('; ') || '无商品信息';
-        }
-      } else if (platform === 'jd') {
-        // 京东：orderData 中可能有商品信息
-        const basicVo = orderData.basicVo || order.basicVo || {};
-        // 京东订单的商品信息可能在 orderData 的其他字段中
-        // 如果找不到，返回订单编号
-        if (basicVo.orderNo) {
-          return `订单号: ${basicVo.orderNo}`;
-        }
-      }
-    } catch (error: any) {
-      this.logger.warn(`提取商品信息失败: ${error.message}`);
-    }
-
-    return '无商品信息';
-  }
-
-  /**
-   * 提取送达时间
-   */
-  private extractDeliveryTime(order: any, platform: string): Date | null {
-    const orderData = order.orderData || {};
-
-    try {
-      if (platform === 'eleme') {
-        // 饿了么：orderData.finishTime
-        if (orderData.finishTime) {
-          return new Date(orderData.finishTime);
-        }
-      } else if (platform === 'meituan') {
-        // 美团：orderData.orderInfo.finishTime 或 commonInfo.finishTime
-        const orderInfo = orderData.orderInfo || {};
-        const commonInfo = orderData.commonInfo || {};
-        const finishTime = orderInfo.finishTime || commonInfo.finishTime;
-        if (finishTime) {
-          return new Date(finishTime);
-        }
-      } else if (platform === 'jd') {
-        // 京东：order.finishTime 或 orderData.basicVo.finishTime
-        if (order.finishTime) {
-          return new Date(order.finishTime);
-        }
-        const basicVo = orderData.basicVo || order.basicVo || {};
-        if (basicVo.finishTime) {
-          return new Date(basicVo.finishTime);
-        }
-      }
-    } catch (error: any) {
-      this.logger.warn(`提取送达时间失败: ${error.message}`);
-    }
-
-    return null;
-  }
-
-  /**
-   * 提取订单编号
-   */
-  private extractOrderNo(order: any, platform: string): string {
-    const orderData = order.orderData || {};
-
-    try {
-      if (platform === 'eleme') {
-        // 饿了么：orderData.orderSn
-        if (orderData.orderSn) {
-          return orderData.orderSn.toString();
-        }
-      } else if (platform === 'meituan') {
-        // 美团：orderData.orderInfo 或 commonInfo 中可能有订单编号
-        const orderInfo = orderData.orderInfo || {};
-        const commonInfo = orderData.commonInfo || {};
-        const orderNo =
-          orderInfo.orderNo ||
-          orderInfo.order_id_view ||
-          commonInfo.wm_order_id_view ||
-          commonInfo.orderIdView;
-        if (orderNo) {
-          return orderNo.toString();
-        }
-      } else if (platform === 'jd') {
-        // 京东：order.orderNo 或 orderData.basicVo.orderNo
-        if (order.orderNo) {
-          return order.orderNo.toString();
-        }
-        const basicVo = orderData.basicVo || order.basicVo || {};
-        if (basicVo.orderNo) {
-          return basicVo.orderNo.toString();
-        }
-      }
-    } catch (error: any) {
-      this.logger.warn(`提取订单编号失败: ${error.message}`);
-    }
-
-    // 如果找不到订单编号，使用订单ID
-    return order.orderId?.toString() || '';
-  }
-
-  /**
-   * 提取预计收入（从 estimatedAmount 字段）
-   */
-  private extractEstimatedAmount(order: any, platform: string): number {
-    const orderData = order.orderData || {};
-
-    try {
-      // 首先尝试从 orderData 中查找 estimatedAmount 字段
-      if (orderData.estimatedAmount !== undefined && orderData.estimatedAmount !== null) {
-        return parseFloat(orderData.estimatedAmount.toString()) || 0;
-      }
-
-      // 饿了么：从 settlementInfo.expectedIncomeInfo.total 提取
-      if (platform === 'eleme') {
-        const settlementInfo = orderData.settlementInfo;
-        if (settlementInfo && settlementInfo.expectedIncomeInfo) {
-          const total = settlementInfo.expectedIncomeInfo.total;
-          if (total !== undefined && total !== null) {
-            return parseFloat(total.toString()) || 0;
-          }
-        }
-      }
-
-      // 其他平台使用 actualAmount 作为预计收入
-      return order.actualAmount || 0;
-    } catch (error: any) {
-      this.logger.warn(`提取预计收入失败: ${error.message}`);
-      return order.actualAmount || 0;
-    }
-  }
-
-  /**
-   * 提取商品优惠后金额
-   */
-  private extractDiscountedAmount(order: any, platform: string): number {
-    const orderData = order.orderData || {};
-
-    try {
-      if (platform === 'eleme') {
-        // 饿了么：orderData.settlementInfo.subTotalFeeInfo.total
-        const settlementInfo = orderData.settlementInfo;
-        if (settlementInfo && settlementInfo.subTotalFeeInfo) {
-          const total = settlementInfo.subTotalFeeInfo.total;
-          if (total !== undefined && total !== null) {
-            return parseFloat(total.toString()) || 0;
-          }
-        }
-      } else if (platform === 'meituan') {
-        // 美团：从 orderData.orderInfo.chargeInfo 中提取
-        const orderInfo = orderData.orderInfo || {};
-        const chargeInfo = orderInfo.chargeInfo || {};
-        const fixedSettlementInfo = chargeInfo.fixedSettlementInfo || {};
-        const settleAmount =
-          fixedSettlementInfo.settleAmount ||
-          fixedSettlementInfo.orderSettleAmount;
-        if (settleAmount !== undefined && settleAmount !== null) {
-          return parseFloat(settleAmount.toString()) || 0;
-        }
-      } else if (platform === 'jd') {
-        // 京东：从 orderData.chargeInfo 或 basicVo 中提取
-        const chargeInfo = orderData.chargeInfo || order.chargeInfo || {};
-        const basicVo = orderData.basicVo || order.basicVo || {};
-        const amount = chargeInfo.orderAmount || basicVo.orderAmount;
-        if (amount !== undefined && amount !== null) {
-          return parseFloat(amount.toString()) || 0;
-        }
-      }
-
-      // 如果找不到，使用 amount 字段
-      return order.amount || 0;
-    } catch (error: any) {
-      this.logger.warn(`提取商品优惠后金额失败: ${error.message}`);
-      return order.amount || 0;
-    }
-  }
-
-  /**
-   * 提取配送金额
-   */
-  private extractDeliveryFee(order: any, platform: string): number {
-    const orderData = order.orderData || {};
-
-    try {
-      if (platform === 'eleme') {
-        // 饿了么：orderData.foodInfo.deliveryFee 或 settlementInfo.shopDeliveryFeeInfo.total
-        const foodInfo = orderData.foodInfo;
-        if (foodInfo && foodInfo.deliveryFee !== undefined) {
-          return parseFloat(foodInfo.deliveryFee.toString()) || 0;
-        }
-        const settlementInfo = orderData.settlementInfo;
-        if (settlementInfo && settlementInfo.shopDeliveryFeeInfo) {
-          const total = settlementInfo.shopDeliveryFeeInfo.total;
-          if (total !== undefined && total !== null) {
-            return parseFloat(total.toString()) || 0;
-          }
-        }
-      } else if (platform === 'meituan') {
-        // 美团：从 orderData.orderInfo.chargeInfo 中提取配送费
-        const orderInfo = orderData.orderInfo || {};
-        const chargeInfo = orderInfo.chargeInfo || {};
-        const deliveryFee = chargeInfo.deliveryFee || chargeInfo.delivery_fee;
-        if (deliveryFee !== undefined && deliveryFee !== null) {
-          return parseFloat(deliveryFee.toString()) || 0;
-        }
-      } else if (platform === 'jd') {
-        // 京东：从 orderData.chargeInfo 中提取配送费
-        const chargeInfo = orderData.chargeInfo || order.chargeInfo || {};
-        const deliveryFee = chargeInfo.deliveryFee || chargeInfo.delivery_fee;
-        if (deliveryFee !== undefined && deliveryFee !== null) {
-          return parseFloat(deliveryFee.toString()) || 0;
-        }
-      }
-    } catch (error: any) {
-      this.logger.warn(`提取配送金额失败: ${error.message}`);
-    }
-
-    return 0;
-  }
-
-  /**
-   * 获取平台中文名称
-   */
-  private getPlatformName(platform: string): string {
-    const platformMap: Record<string, string> = {
-      meituan: '美团',
-      eleme: '饿了么',
-      jd: '京东',
-    };
-    return platformMap[platform] || platform;
-  }
 
   /**
    * 订单统计（按周几、按小时、按日期）
@@ -822,5 +547,111 @@ export class OrderService {
     });
 
     return summary;
+  }
+
+  /**
+   * 获取订单详情
+   * @param orderId 订单ID
+   * @param platform 平台（meituan | eleme | jd）
+   */
+  async getOrderDetail(orderId: string, platform: string) {
+    this.logger.log(`获取订单详情 - orderId: ${orderId}, platform: ${platform}`);
+
+    if (!orderId) {
+      return {
+        success: false,
+        message: '订单ID不能为空',
+      };
+    }
+
+    if (!platform) {
+      return {
+        success: false,
+        message: '平台参数不能为空',
+      };
+    }
+
+    let model: Model<any>;
+    let platformName: string;
+
+    switch (platform) {
+      case 'meituan':
+        model = this.meituanOrderModel;
+        platformName = 'meituan';
+        break;
+      case 'eleme':
+        model = this.elemeOrderModel;
+        platformName = 'eleme';
+        break;
+      case 'jd':
+        model = this.jdOrderModel;
+        platformName = 'jd';
+        break;
+      default:
+        return {
+          success: false,
+          message: `不支持的平台: ${platform}，支持的平台：meituan, eleme, jd`,
+        };
+    }
+
+    try {
+      const order = await model.findOne({ orderId }).exec();
+
+      if (!order) {
+        return {
+          success: false,
+          message: `订单不存在：orderId=${orderId}, platform=${platform}`,
+        };
+      }
+
+      // 转换为普通对象
+      const orderObj = order.toObject ? order.toObject() : order;
+
+      // 使用字段转换服务转换为统一格式
+      const unifiedOrder = this.orderFieldConverter.convertToUnifiedFormat(
+        orderObj,
+        platformName,
+      );
+
+      // 格式化日期字段为ISO字符串
+      const formattedOrder = {
+        ...unifiedOrder,
+        orderDate:
+          unifiedOrder.orderDate instanceof Date
+            ? unifiedOrder.orderDate.toISOString()
+            : unifiedOrder.orderDate,
+        pickupTime:
+          unifiedOrder.pickupTime instanceof Date
+            ? unifiedOrder.pickupTime.toISOString()
+            : unifiedOrder.pickupTime,
+        deliveryTime:
+          unifiedOrder.deliveryTime instanceof Date
+            ? unifiedOrder.deliveryTime.toISOString()
+            : unifiedOrder.deliveryTime,
+        syncedAt:
+          unifiedOrder.syncedAt instanceof Date
+            ? unifiedOrder.syncedAt.toISOString()
+            : unifiedOrder.syncedAt,
+      };
+
+      // 返回统一格式 + 完整原始数据
+      return {
+        success: true,
+        data: {
+          ...formattedOrder,
+          // 包含完整的原始数据，方便前端查看详细信息
+          rawOrderData: orderObj.orderData || orderObj,
+        },
+      };
+    } catch (error: any) {
+      this.logger.error(
+        `获取订单详情失败: ${error.message}`,
+        error.stack,
+      );
+      return {
+        success: false,
+        message: `获取订单详情失败: ${error.message}`,
+      };
+    }
   }
 }

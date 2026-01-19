@@ -14,12 +14,12 @@ export class SyncSchedulerService implements OnModuleInit {
   constructor(private jdSyncService: JdSyncService) {}
 
   onModuleInit() {
-    this.logger.log('定时任务设置为每30秒执行一次');
+    this.logger.log('定时任务设置为每天22点执行一次');
   }
 
   /**
    * 定时任务：同步订单数据
-   * 每30秒执行一次
+   * 每天22点执行一次
    *
    * 执行逻辑：
    * 1. 先同步当天的订单数据

@@ -1,0 +1,1596 @@
+{
+  "commonInfo": {"confirmTime":1767862885,"delivery_btime":0,"estimateArrivalTime":1767864983,"orderType":0,"order_time":1767862875,"order_time_fmt":"01-08 17:01","poiPushDay":20260108,"preOrderShowInTabTime":0,"refundType":-1,"slaTag":1,"tabIndexes":[],"version":1767866317960,"wmPoiId":26595393,"wmUserId":1918611407,"wm_order_id_view":3201942140005220584,"wm_poi_order_dayseq":1},
+  "orderInfo": {
+    "unifiedOrderInfo": {
+        "groupBuyingVo": {
+            "isShow": false,
+            "groupBuyingDaySeqs": null,
+            "groupBuyingTip": null
+        },
+        "dayseq": 1,
+        "wordLogoList": [],
+        "statusDesc": "用户已收餐",
+        "expectTimeVo": {
+            "expectPrefix": "",
+            "expectTimeFmt": "01-08 17:36",
+            "expectSuffix": "前送达",
+            "expectType": "",
+            "expectTimeBeforeModify": "",
+            "expectTimeBeforeModifyTips": "",
+            "etaTips": {
+                "isShow": true,
+                "popup": {
+                    "title": {
+                        "text": "门店设置送达时间"
+                    },
+                    "content": [
+                        {
+                            "type": "text",
+                            "fragments": [
+                                {
+                                    "text": "“门店设置送达时间”为您在商家后台设置的送达时长",
+                                    "appStyle": {
+                                        "fontSize": "14",
+                                        "fontWeight": null,
+                                        "color": "#222426"
+                                    },
+                                    "pcStyle": {
+                                        "fontSize": "12",
+                                        "fontWeight": null,
+                                        "color": "#ffffff"
+                                    },
+                                    "code": null,
+                                    "url": null,
+                                    "appUrl": null
+                                },
+                                {
+                                    "text": "不代表跑腿骑手实际配送的时间。",
+                                    "appStyle": {
+                                        "fontSize": "14",
+                                        "fontWeight": null,
+                                        "color": "#F87C00"
+                                    },
+                                    "pcStyle": {
+                                        "fontSize": "12",
+                                        "fontWeight": null,
+                                        "color": "#FF6A00"
+                                    },
+                                    "code": null,
+                                    "url": null,
+                                    "appUrl": null
+                                }
+                            ]
+                        },
+                        {
+                            "type": "text",
+                            "fragments": [
+                                {
+                                    "text": "为了避免产生不必要的纠纷，建议您按照骑手实际配送情况合理设置门店送达时间。",
+                                    "appStyle": {
+                                        "fontSize": "14",
+                                        "fontWeight": null,
+                                        "color": "#222426"
+                                    },
+                                    "pcStyle": {
+                                        "fontSize": "12",
+                                        "fontWeight": null,
+                                        "color": "#ffffff"
+                                    },
+                                    "code": null,
+                                    "url": null,
+                                    "appUrl": null
+                                },
+                                {
+                                    "text": "去设置>",
+                                    "appStyle": {
+                                        "fontSize": "14",
+                                        "fontWeight": null,
+                                        "color": "#1A8AF7"
+                                    },
+                                    "pcStyle": {
+                                        "fontSize": "12",
+                                        "fontWeight": null,
+                                        "color": "#FF6A00"
+                                    },
+                                    "code": "101",
+                                    "url": "/unif/poimanage#/eta-config",
+                                    "appUrl": "itakeawaybiz://waimaieapi.meituan.com/mtf?mtf_page=flap&moduleName=banma_e_flutter_delivery&flap_id=banma_delivery_info&flap_entry=DeliveryETAPage"
+                                }
+                            ]
+                        }
+                    ],
+                    "buttons": [
+                        {
+                            "text": "我知道了",
+                            "toast": null,
+                            "linkUrl": null,
+                            "code": 0,
+                            "url": null,
+                            "style": 0,
+                            "buttonType": 0
+                        }
+                    ]
+                }
+            },
+            "etaBubbleText": null
+        },
+        "orderLabelList": [],
+        "deliveryTimeoutDesc": "",
+        "orderTag": 0,
+        "tipInfoVo": {
+            "tipType": 0,
+            "tipDesc": null,
+            "deadlineTime": 0,
+            "isShow": false
+        },
+        "wmOrderViewId": "3201942140005220584",
+        "orderTimeFmt": "01-08 17:01",
+        "isShowConfirmAndCancelButton": false,
+        "isShowDeliveryButton": false,
+        "isShowCustomerServiceIcon": true,
+        "poiName": "渝拌川重庆凉拌菜（湖滨花园店）",
+        "cityName": null,
+        "copyButtonVo": {
+            "isShow": true,
+            "clickCopyContent": "1月8日  #1号单#  渝拌川重庆凉拌菜（湖滨花园店）  为保护顾客隐私，电话及地址已隐藏  水晶凉皮（口感偏硬）x1  素毛肚x1  云丝x1  豆腐皮x1  点🌟收藏门店随机荤菜一份x1  口味必选哦（如不勾选与备注冲突以此为准）(微微辣 不麻 香菜 蒜末 要凉拌的（口味好）)x1  千张丝x1  点🌟收藏门店  花生一份（20g）限购一份，多点不送★★x1  海带丝x1  合计：10.42元  备注:顾客需要餐具； (已付款)  在线支付订单"
+        },
+        "printCount": 0,
+        "selfService": 0,
+        "basicVo": {
+            "isPreOrder": false,
+            "status": 8,
+            "deliveryBtime": 0,
+            "deliveryBtimeFmt": "",
+            "isGroupOrder": false,
+            "payStatus": 3,
+            "orderTime": 1767862875,
+            "estimateArrivalTime": 1767864983,
+            "confirmTime": 1767862885,
+            "payType": 2,
+            "pickType": 0,
+            "utime": 1767864179,
+            "serverTime": 1767864924,
+            "wmPoiId": 26595393,
+            "isUavDelivery": false,
+            "isSla": true,
+            "wmOrderPayType": 2,
+            "poiPushDay": 20260108,
+            "shippingService": 1006
+        },
+        "wmOrderId": 2525884767883860,
+        "imReplyDefaultContent": "",
+        "jsdOrderInfoVo": {
+            "isShow": false,
+            "context": "",
+            "mealNumber": ""
+        },
+        "etaModifyVo": {
+            "isShow": false,
+            "uetaCtime": null,
+            "etaTimeDate": null,
+            "etaTimeDay": null,
+            "wordLogo": null,
+            "uetaTimeDate": null,
+            "uetaTimeDay": null,
+            "uetaWordLogo": null,
+            "uetaModifyTimeGapDesc": null,
+            "uetaModifyTimeGap": null,
+            "uetaExpire": 0,
+            "uetaStatus": 0,
+            "agreeEtaModifyBtn": false,
+            "refuseEtaModifyBtn": false,
+            "isMoreThanOneDay": false,
+            "etaModifyDescSuffix": null
+        },
+        "insuranceList": [
+            {
+                "effect": 1,
+                "desc": "已保障",
+                "status": 0,
+                "name": "用户取消险",
+                "claimDesc": "",
+                "insuranceType": 146
+            }
+        ],
+        "etaAutoAgreeTips": {
+            "isShow": false,
+            "desc": null
+        },
+        "orderCancelButtonVo": {
+            "status": 0,
+            "toastDesc": ""
+        },
+        "needSqtInvoice": false,
+        "isShowPartRefundButton": false,
+        "isShowOrderCancelButton": false,
+        "foodSafeEatInsuranceDesc": "",
+        "isCrossOrder": 0,
+        "daySeqVO": null,
+        "phfOrderTitle": null,
+        "phfOrderTitleTip": null,
+        "orderType": 0,
+        "completeNoticeText": null,
+        "subOrderHideBtnText": null,
+        "orderCardTopDisplayVO": null,
+        "isShowReSendMealButton": true,
+        "isShowQuikeCompensateButton": false,
+        "phfOrderTypeTag": 0,
+        "inRefundAmountGray": true,
+        "isShowRefundButton": true,
+        "newLabelSwitch": true,
+        "orderTypeLabels": "[]",
+        "orderMark": "https://p1.meituan.net/lvyueapp/91d267d822dbc120e09ca7d624a701e1131.png",
+        "orderBizLabels": "[{\"bgStyle\":\"view-style-2-0001\",\"img\":\"https://p0.meituan.net/lvyueapp/953eeca291655de4285c560abf7d6d36882.png\",\"content\":{\"normalText\":\"用户取消险\"},\"append\":{\"normalText\":\"{已保障|text-style-11-0003}\"}}]",
+        "orderConfirmButtonInfoVo": {
+            "isAlarm": false,
+            "title": "确认接单？",
+            "content": "您这单设置的顾客补贴可能太高了，预计收入为4.86，请确认后再接单；如若取消，建议与用户提前沟通"
+        },
+        "orderCommonTip": "null",
+        "isDaySeqNewMethod": false
+    },
+    "unifiedLogisticsInfo": {
+        "isShow": true,
+        "basicVo": {
+            "status": 40,
+            "fetchTime": 1767863377,
+            "dispatcherVo": {
+                "name": "胡茗",
+                "mobile": "",
+                "icon": "https://waimaieapi.meituan.com/static/imgs/logostics/qishouicon.png",
+                "role": "配送员",
+                "type": 0,
+                "typeName": "专送骑手"
+            },
+            "dispatchOrderId": "2009188686324727815",
+            "code": "10061001",
+            "type": 1,
+            "assignTime": 1767862895,
+            "supportUnionDispatcher": false,
+            "defaultPushType": 1006,
+            "id": 10061001,
+            "sendTime": 1767862886,
+            "deliveryPushType": 10061001,
+            "ifSelfLogistics": false,
+            "isZbDispatcher": false,
+            "animationType": -1,
+            "ifSupportNoDispatcherGray": true,
+            "queryDynamicInfo": "{\"isShowEstimateTime\":0,\"logisticsStatus\":40,\"mealVersion\":0,\"orderCityId\":0,\"poiLatitude\":0,\"poiLongitude\":0,\"systime\":0}",
+            "isEstimateOrder": false
+        },
+        "riderName": "胡茗",
+        "tagVo": null,
+        "timerVo": {
+            "isShow": false,
+            "serverTime": -1,
+            "isLogisticsAbnormal": false
+        },
+        "phoneIconVo": {
+            "isShow": true,
+            "isInvalidOrder": true,
+            "privacyOutOfTime": 1767949275,
+            "content": "查看骑手电话"
+        },
+        "isShowLocationIcon": true,
+        "warningTipVo": {
+            "isShow": false,
+            "desc": "",
+            "detail": "",
+            "slowOrderPressureInfo": "",
+            "preOrderPressureInfo": "",
+            "logisticsAbnormal": false,
+            "exceptionType": 0,
+            "resendShippAfterInterventionInfo": {
+                "countDown": {
+                    "show": false,
+                    "resendShippTime": 0,
+                    "text": null
+                },
+                "rejectButton": {
+                    "show": false,
+                    "text": null,
+                    "dialogTitle": null,
+                    "dialogContent": null
+                },
+                "agreeButton": {
+                    "show": false,
+                    "text": null,
+                    "dialogTitle": null,
+                    "dialogContent": null
+                },
+                "show": false,
+                "type": -1,
+                "showContent": null
+            },
+            "descTips": null,
+            "completeMealPressureInfo": "",
+            "suggestOperationRemindInfo": null,
+            "suggestButton": null,
+            "isContainsOperationalButton": false
+        },
+        "uavDeliveryTip": "",
+        "logisticsProcessVo": {
+            "isShow": true,
+            "formatTime": "17:22",
+            "processDesc": "",
+            "processBrief": "已送达",
+            "isShowDetail": false
+        },
+        "logisticsTitleVo": {
+            "isShow": true,
+            "text": "订单已送达",
+            "isShowDetail": true
+        },
+        "delayPushVo": {
+            "isShow": false,
+            "delayPushTitle": "",
+            "delayPushMin": -1,
+            "unit": ""
+        },
+        "logisticsRightVo": {
+            "rightsIcon": "",
+            "rightsContent": "",
+            "rightsColor": "",
+            "rightsBgColor": "",
+            "rightValid": false
+        },
+        "addFeeVo": {
+            "isShow": false,
+            "title": "",
+            "tipFee": 0.0,
+            "unit": "",
+            "isShowTryButton": true
+        },
+        "deliveryFeeVo": {
+            "isShow": false,
+            "title": "",
+            "payAmount": 0.0,
+            "unit": "",
+            "tipFee": 0.0,
+            "couponAmount": 0.0,
+            "payType": "",
+            "isShowDeliveryFeeDetail": false,
+            "pricingDetails": [],
+            "bmlAmount": 0.0
+        },
+        "riderExpectAcceptTimeVo": {
+            "isShow": false,
+            "riderExpectAcceptTime": 0,
+            "riderEATLimit": 0,
+            "hasRiderPressure": false,
+            "riderExpectAcceptText": null
+        },
+        "urgeFoodButtonVo": {
+            "isShow": false,
+            "buttonStatus": 0,
+            "riderHasChanged": false,
+            "availableTime": 0,
+            "mtDispatch": false,
+            "content": null,
+            "displayToast": null,
+            "version": 0
+        },
+        "reportExceptionButtonVo": {
+            "isShow": false,
+            "content": ""
+        },
+        "evaluateRiderButtonVo": {
+            "isShow": true,
+            "content": "评价骑手",
+            "buttonType": 1,
+            "iconType": 1,
+            "orderType": 0
+        },
+        "cancelLogisticsButtonVo": {
+            "isShow": false,
+            "content": "",
+            "dispatchCancelIsLock": false,
+            "dispatchCancelLockTime": 0,
+            "isQikeThirdDistributor": false
+        },
+        "addFeeButtonVo": {
+            "isShow": false,
+            "content": null,
+            "log": "lgscode_1006_10061001_0"
+        },
+        "riderExpectedDeliveryVo": {
+            "isShow": false,
+            "riderDeliveredStartTime": 0,
+            "riderDeliveredEndTime": 0
+        },
+        "distributionDetailVo": {
+            "riderDesc": "骑手：胡茗",
+            "showRiderLocationButton": true,
+            "showPhoneButton": true,
+            "showCommentButton": true
+        },
+        "dispatcherLessReason": "",
+        "noDispatcherPreConfirmEntry": "",
+        "isNewTipFee": true,
+        "orderLogisticDetailBtnVo": {
+            "isShow": false,
+            "content": ""
+        },
+        "moreLogisticsTagVo": {
+            "isShow": false,
+            "content": ""
+        },
+        "changeRiderButtonVo": {
+            "isShow": false,
+            "content": null,
+            "displayType": 0,
+            "displayToast": null,
+            "availableTime": 0,
+            "version": 0
+        },
+        "manageExpectationsVo": {
+            "isShow": false,
+            "currentMessage": null,
+            "allMessages": null
+        },
+        "customerServiceButtonVo": {
+            "isShow": false,
+            "content": null
+        },
+        "fourWheelDeliveryButtonVo": {
+            "isShow": false,
+            "type": 0,
+            "content": null,
+            "subContent": null,
+            "linkUrl": null
+        },
+        "phfOperationContent": null,
+        "unifiedDeliveryButtons": [],
+        "ResendDeliveryVOList": [],
+        "tagList": [
+            {
+                "isShow": true,
+                "name": "美团配送",
+                "isCanClick": false,
+                "subName": "",
+                "styleType": 0
+            }
+        ],
+        "tipFeeVersion": 1,
+        "stdWarningTipVo": {
+            "newExpectionIntervalSwitch": true,
+            "warningTipDescBg": null,
+            "warningTipDesc": null,
+            "warningTipResendShip": null,
+            "warningTipSuggest": null,
+            "warningTipOperationRemind": null
+        }
+    },
+    "unifiedMealInfo": {
+        "foodDoneTitleVo": {
+            "isChange": false,
+            "title": "已上报出餐完成，出餐用时 ",
+            "changeTitle": null,
+            "reminderTime": 0
+        },
+        "countDownTimerVo": {
+            "isShowVo": {
+                "isToShow": true,
+                "preRemindTime": -3597
+            },
+            "timerShowVo": {
+                "isFoodDone": true,
+                "preMealTimeIntervalFmt": "00:08:04",
+                "preMealBeginTime": 1767862885,
+                "preMealEndTime": 1767863605
+            }
+        },
+        "foodDoneTip": "",
+        "foodDoneButtonVo": {
+            "isShow": false,
+            "buttonName": null,
+            "buttonFoldName": null,
+            "onButtonTip": null,
+            "buttonClickVo": null
+        },
+        "foodSendDeviceInfo": "",
+        "isShow": true,
+        "mealTipInfoVo": {
+            "tipType": 0,
+            "tipDescVo": null,
+            "deadlineTime": 0,
+            "isToShow": false
+        },
+        "runLegVo": {
+            "isShow": false,
+            "runLegTitleVo": null,
+            "runLegTimerVo": null,
+            "runLegTipVo": null,
+            "runLegButtonVo": null
+        },
+        "mealBasicVo": {
+            "fetchTime": 1767863377,
+            "foodDoneTime": 1767863369,
+            "preReminderTime": 60,
+            "isFoodDone": true,
+            "preReminderType": 1,
+            "selfReportMealOrder": false,
+            "preOrderShowInTabTime": 0
+        },
+        "version": 0,
+        "foodDoneExamineVo": null,
+        "phfFoodDoneTip": null
+    },
+    "unifiedUserInfo": {
+        "wmUserId": 1918611407,
+        "recipientName": "黄先生",
+        "recipientPhoneVo": {
+            "appRecipientPhoneVo": {
+                "isCanClick": true,
+                "recipientPhoneShow": "手机尾号4675"
+            },
+            "pcRecipientPhoneVo": {
+                "pcPhoneVos": [
+                    {
+                        "title": "隐私号码",
+                        "phones": [
+                            ""
+                        ],
+                        "encrypted": 0,
+                        "clickShowPhoneButtonVo": {
+                            "isShow": true,
+                            "showPhoneKey": "Privacy_Phone"
+                        }
+                    },
+                    {
+                        "title": "备用号码",
+                        "phones": [
+                            ""
+                        ],
+                        "encrypted": 0,
+                        "clickShowPhoneButtonVo": {
+                            "isShow": true,
+                            "showPhoneKey": "Backup_Privacy_Phones"
+                        }
+                    },
+                    {
+                        "title": "顾客电话",
+                        "phones": [
+                            "手机尾号4675"
+                        ],
+                        "encrypted": 0,
+                        "clickShowPhoneButtonVo": {
+                            "isShow": false,
+                            "showPhoneKey": "Recipient_Phone"
+                        }
+                    }
+                ],
+                "realNameAuthPrompt": null
+            }
+        },
+        "phoneIconShowVo": {
+            "isToShow": true,
+            "isOrderCondition": true,
+            "compareTime": 1767950579
+        },
+        "recipientPhoneTipVo": {
+            "isShow": true,
+            "phoneType": 1,
+            "tipDesc": "为保证服务体验，您在拨打或者接听隐私号电话时，可能会被录音"
+        },
+        "isShowIMIcon": true,
+        "customerAddressVo": {
+            "isShow": true,
+            "recipientAddressVo": {
+                "appRecipientAddressVo": {
+                    "recipientAddress": ""
+                },
+                "pcRecipientAddressVo": {
+                    "isHide": true,
+                    "recipientAddress": ""
+                }
+            },
+            "isShowMap": true,
+            "distanceAndAddressVo": {
+                "inArea": 1,
+                "addressLatitude": 31368007,
+                "addressLongitude": 120842016,
+                "poiLatitude": 31386742,
+                "poiLongitude": 120866710,
+                "orderDistance": 4931.0
+            },
+            "distanceText": "4.93km"
+        },
+        "customerRemarkVo": {
+            "foodDoneInfo": "出餐已确认",
+            "logisticsInfo": ""
+        }
+    },
+    "reSendMealInfos": [],
+    "refundAndResponsibleInfos": {
+        "refundAndResponsibleRecordsList": [],
+        "isSaleInfoGray": true,
+        "isNewCansun": false,
+        "afterSaleIssueGray": false,
+        "refundBlockVersion": 0,
+        "refundBasicVo": {
+            "isPartRefundApply": false,
+            "refundType": -1
+        },
+        "applyCompensateInfo": null
+    },
+    "chargeInfo": {
+        "fixedSettlementInfo": {
+            "boxpriceTotal": 1.9,
+            "foodAmount": 28.92,
+            "discounts": [],
+            "shippingFee": 4.4,
+            "activityAmount": 17.9,
+            "activityDetails": [
+                {
+                    "chargeAmount": "-3.0",
+                    "chargeDesc": "购买点🌟收藏门店  花生一份（20g）限购一份，多点不送★★原价3.5元现价0.5元",
+                    "isSharpShooter": false
+                },
+                {
+                    "chargeAmount": "-2.5",
+                    "chargeDesc": "购买点🌟收藏门店随机荤菜一份原价5.0元现价2.5元",
+                    "isSharpShooter": false
+                },
+                {
+                    "chargeAmount": "-4.4",
+                    "chargeDesc": "减配送费5.5元",
+                    "isSharpShooter": false
+                },
+                {
+                    "chargeAmount": "-8.0",
+                    "chargeDesc": "用户使用了支付红包减13元",
+                    "isSharpShooter": false
+                }
+            ],
+            "formulaDisplayTitle": "",
+            "formulaDisplay": "",
+            "commisionAmount": 1.26,
+            "offlineOrderSkPayAmount": 0.0,
+            "shippingType": "1006",
+            "commisionDetails": [
+                {
+                    "chargeAmount": "-1.26",
+                    "chargeDesc": "佣金",
+                    "isSharpShooter": false
+                }
+            ],
+            "userOnlinePayAfter": 0.0,
+            "isDowngrade": false,
+            "userPayTotalAmount": 10.42,
+            "riderPayment": 0.0,
+            "isRiderPay": false,
+            "giftDetails": [],
+            "userPayAmount": 0.0,
+            "donateAmount": 0.0,
+            "settleAmountDegrade": false,
+            "packageBagMoney": 0.0,
+            "orderSettleName": "预计收入",
+            "orderSettleAmount": "4.86",
+            "settleAmount": 4.86,
+            "orderSettleDollar": true,
+            "settleAmountInfo": "，预计收入￥4.86",
+            "orderSettleWarning": {
+                "isShow": false,
+                "iconType": 0,
+                "warningName": null,
+                "warningReason": null,
+                "activityInfo": null,
+                "starPriceInfo": null,
+                "subWarningReason": null
+            }
+        },
+        "settleDynamic": [
+            {
+                "showRemind": true,
+                "toast": "本单打包费为按商品收取",
+                "chargeName": "打包费",
+                "totalCharge": "￥1.9",
+                "popupTotalChargeName": "合计",
+                "popupTotalCharge": "￥1.9",
+                "chargeRulesName": "",
+                "item": [],
+                "order": 0,
+                "popupSubTitle": "",
+                "popupTotalChargeExtension": "",
+                "popupTotalChargeExtensionStyleId": 0,
+                "chargeNameExtend": "",
+                "chargeRulesType": 0,
+                "calculationRules": "",
+                "showRemindStyle": 0,
+                "separateStyle": 0,
+                "subSettleDynamicList": [],
+                "popupTitle": "打包费",
+                "appChargeRules": "",
+                "pcChargeRules": "",
+                "appStyleId": "1",
+                "pcStyleId": "1",
+                "chargeNameExtendIcon": 0,
+                "tagList": [],
+                "popupDiscountInfo": {
+                    "isShow": false,
+                    "popupDiscountTag": null,
+                    "disCountDesc": null
+                },
+                "popupBottomInfo": {
+                    "isShow": false,
+                    "isShowTagIcon": false,
+                    "isSharpShooter": false,
+                    "prefixMsg": null,
+                    "amountMsg": null,
+                    "suffixMsg": null,
+                    "markType": 0,
+                    "popupWindow": null,
+                    "appUrl": null,
+                    "pcUrl": null,
+                    "sharpShooterTag": 0
+                },
+                "popupTotalChargeItems": [],
+                "invoiceTip": "",
+                "activityInfo": null,
+                "starPriceInfo": null,
+                "chargeLabelList": null,
+                "subWarningReason": null,
+                "sqsZljAmount": null,
+                "sqsZljAmountText": null,
+                "zljAmount": null,
+                "zljAmountText": null
+            },
+            {
+                "showRemind": true,
+                "toast": "",
+                "chargeName": "商家给顾客的订单优惠",
+                "totalCharge": "-￥8.0",
+                "popupTotalChargeName": "合计",
+                "popupTotalCharge": "￥8.0",
+                "chargeRulesName": "活动中心",
+                "item": [
+                    {
+                        "chargeDetailName": "用户使用了膨胀档位神券和追加补贴",
+                        "chargeDetailMoney": "￥8.00",
+                        "item": [
+                            {
+                                "chargeDetailName": "券前价￥23.42，神券商家承担￥5.00，追加补贴￥3.00",
+                                "chargeDetailMoney": "",
+                                "item": [],
+                                "styleId": 0,
+                                "showPopover": false,
+                                "popover": {
+                                    "title": "",
+                                    "content": "",
+                                    "parsingRule": [],
+                                    "activityUrl": null
+                                },
+                                "isSharpShooter": false,
+                                "sharpShooterTag": 0,
+                                "popupDiscountInfo": null
+                            },
+                            {
+                                "chargeDetailName": "美团承担￥5.00",
+                                "chargeDetailMoney": "",
+                                "item": [],
+                                "styleId": 0,
+                                "showPopover": false,
+                                "popover": {
+                                    "title": "",
+                                    "content": "",
+                                    "parsingRule": [],
+                                    "activityUrl": null
+                                },
+                                "isSharpShooter": false,
+                                "sharpShooterTag": 0,
+                                "popupDiscountInfo": null
+                            }
+                        ],
+                        "styleId": 0,
+                        "showPopover": false,
+                        "popover": {
+                            "title": "神券",
+                            "content": "天天神券是指用户在天降、频道页等渠道获取的一种红包，通过标签、膨胀等功能吸引用户进店下单。该红包商家承担金额不超过报名活动时提报的额度。",
+                            "parsingRule": [
+                                {
+                                    "key": "link",
+                                    "name": "去设置>",
+                                    "uri": ""
+                                }
+                            ],
+                            "activityUrl": "https://waimaieapp.meituan.com/igate/wmact/h5/index.html?footer=2&actTab=3"
+                        },
+                        "isSharpShooter": false,
+                        "sharpShooterTag": 0,
+                        "popupDiscountInfo": null
+                    }
+                ],
+                "order": 50,
+                "popupSubTitle": "以下为商家自主为顾客提供的订单优惠",
+                "popupTotalChargeExtension": "",
+                "popupTotalChargeExtensionStyleId": 0,
+                "chargeNameExtend": "",
+                "chargeRulesType": 1,
+                "calculationRules": "",
+                "showRemindStyle": 1,
+                "separateStyle": 1,
+                "subSettleDynamicList": [],
+                "popupTitle": "商家给顾客的订单优惠",
+                "appChargeRules": "https://waimaieapp.meituan.com/igate/wmact/h5/index.html?footer=2",
+                "pcChargeRules": "https://waimaieapp.meituan.com/igate/wmact/pc/my.html",
+                "appStyleId": "1",
+                "pcStyleId": "1",
+                "chargeNameExtendIcon": 0,
+                "tagList": [],
+                "popupDiscountInfo": {
+                    "isShow": false,
+                    "popupDiscountTag": null,
+                    "disCountDesc": null
+                },
+                "popupBottomInfo": {
+                    "isShow": false,
+                    "isShowTagIcon": false,
+                    "isSharpShooter": false,
+                    "prefixMsg": null,
+                    "amountMsg": null,
+                    "suffixMsg": null,
+                    "markType": 0,
+                    "popupWindow": null,
+                    "appUrl": null,
+                    "pcUrl": null,
+                    "sharpShooterTag": 0
+                },
+                "popupTotalChargeItems": [],
+                "invoiceTip": "",
+                "activityInfo": null,
+                "starPriceInfo": null,
+                "chargeLabelList": null,
+                "subWarningReason": null,
+                "sqsZljAmount": null,
+                "sqsZljAmountText": null,
+                "zljAmount": null,
+                "zljAmountText": null
+            },
+            {
+                "showRemind": true,
+                "toast": "",
+                "chargeName": "商家给顾客的配送补贴",
+                "totalCharge": "-￥4.4",
+                "popupTotalChargeName": "合计",
+                "popupTotalCharge": "￥4.4",
+                "chargeRulesName": "活动中心",
+                "item": [
+                    {
+                        "chargeDetailName": "减配送费5.5元",
+                        "chargeDetailMoney": "￥4.40",
+                        "item": [
+                            {
+                                "chargeDetailName": "商家承担￥4.40",
+                                "chargeDetailMoney": "",
+                                "item": [],
+                                "styleId": 0,
+                                "showPopover": false,
+                                "popover": {
+                                    "title": "",
+                                    "content": "",
+                                    "parsingRule": [],
+                                    "activityUrl": null
+                                },
+                                "isSharpShooter": false,
+                                "sharpShooterTag": 0,
+                                "popupDiscountInfo": null
+                            }
+                        ],
+                        "styleId": 0,
+                        "showPopover": false,
+                        "popover": {
+                            "title": "",
+                            "content": "",
+                            "parsingRule": [],
+                            "activityUrl": null
+                        },
+                        "isSharpShooter": false,
+                        "sharpShooterTag": 0,
+                        "popupDiscountInfo": null
+                    }
+                ],
+                "order": 50,
+                "popupSubTitle": "以下为商家自主为顾客提供的配送费补贴",
+                "popupTotalChargeExtension": "",
+                "popupTotalChargeExtensionStyleId": 0,
+                "chargeNameExtend": "",
+                "chargeRulesType": 1,
+                "calculationRules": "",
+                "showRemindStyle": 1,
+                "separateStyle": 0,
+                "subSettleDynamicList": [],
+                "popupTitle": "商家给顾客的配送补贴",
+                "appChargeRules": "https://waimaieapp.meituan.com/igate/wmact/h5/index.html?footer=2",
+                "pcChargeRules": "https://waimaieapp.meituan.com/igate/wmact/pc/my.html",
+                "appStyleId": "1",
+                "pcStyleId": "1",
+                "chargeNameExtendIcon": 0,
+                "tagList": [],
+                "popupDiscountInfo": {
+                    "isShow": false,
+                    "popupDiscountTag": null,
+                    "disCountDesc": null
+                },
+                "popupBottomInfo": {
+                    "isShow": false,
+                    "isShowTagIcon": false,
+                    "isSharpShooter": false,
+                    "prefixMsg": null,
+                    "amountMsg": null,
+                    "suffixMsg": null,
+                    "markType": 0,
+                    "popupWindow": null,
+                    "appUrl": null,
+                    "pcUrl": null,
+                    "sharpShooterTag": 0
+                },
+                "popupTotalChargeItems": [],
+                "invoiceTip": "",
+                "activityInfo": null,
+                "starPriceInfo": null,
+                "chargeLabelList": null,
+                "subWarningReason": null,
+                "sqsZljAmount": null,
+                "sqsZljAmountText": null,
+                "zljAmount": null,
+                "zljAmountText": null
+            },
+            {
+                "showRemind": true,
+                "toast": "",
+                "chargeName": "佣金(比例6.8%,保底¥1.26)",
+                "totalCharge": "-￥1.26",
+                "popupTotalChargeName": "合计",
+                "popupTotalCharge": "￥1.26",
+                "chargeRulesName": "",
+                "item": [
+                    {
+                        "chargeDetailName": "佣金",
+                        "chargeDetailMoney": "￥1.26",
+                        "item": [
+                            {
+                                "chargeDetailName": "佣金=（商品优惠后金额）* 6.8%，最低金额1.26元",
+                                "chargeDetailMoney": "",
+                                "item": [],
+                                "styleId": 0,
+                                "showPopover": false,
+                                "popover": {
+                                    "title": "",
+                                    "content": "",
+                                    "parsingRule": [],
+                                    "activityUrl": null
+                                },
+                                "isSharpShooter": false,
+                                "sharpShooterTag": 0,
+                                "popupDiscountInfo": null
+                            }
+                        ],
+                        "styleId": 0,
+                        "showPopover": false,
+                        "popover": {
+                            "title": "",
+                            "content": "",
+                            "parsingRule": [],
+                            "activityUrl": null
+                        },
+                        "isSharpShooter": false,
+                        "sharpShooterTag": 0,
+                        "popupDiscountInfo": null
+                    }
+                ],
+                "order": 60,
+                "popupSubTitle": "包括信息展示、交易结算、经营分析、客服咨询、系统维护等费用",
+                "popupTotalChargeExtension": "",
+                "popupTotalChargeExtensionStyleId": 0,
+                "chargeNameExtend": "",
+                "chargeRulesType": 0,
+                "calculationRules": "",
+                "showRemindStyle": 1,
+                "separateStyle": 0,
+                "subSettleDynamicList": [],
+                "popupTitle": "佣金",
+                "appChargeRules": "",
+                "pcChargeRules": "",
+                "appStyleId": "1",
+                "pcStyleId": "6",
+                "chargeNameExtendIcon": 0,
+                "tagList": [],
+                "popupDiscountInfo": {
+                    "isShow": false,
+                    "popupDiscountTag": null,
+                    "disCountDesc": null
+                },
+                "popupBottomInfo": {
+                    "isShow": false,
+                    "isShowTagIcon": false,
+                    "isSharpShooter": false,
+                    "prefixMsg": null,
+                    "amountMsg": null,
+                    "suffixMsg": null,
+                    "markType": 0,
+                    "popupWindow": null,
+                    "appUrl": null,
+                    "pcUrl": null,
+                    "sharpShooterTag": 0
+                },
+                "popupTotalChargeItems": [],
+                "invoiceTip": "",
+                "activityInfo": null,
+                "starPriceInfo": null,
+                "chargeLabelList": null,
+                "subWarningReason": null,
+                "sqsZljAmount": null,
+                "sqsZljAmountText": null,
+                "zljAmount": null,
+                "zljAmountText": null
+            },
+            {
+                "showRemind": true,
+                "toast": "",
+                "chargeName": "配送服务费",
+                "totalCharge": "-￥4.9",
+                "popupTotalChargeName": "合计",
+                "popupTotalCharge": "￥4.9",
+                "chargeRulesName": "",
+                "item": [
+                    {
+                        "chargeDetailName": "距离收费(导航距离4.93公里)",
+                        "chargeDetailMoney": "￥4.9",
+                        "item": [
+                            {
+                                "chargeDetailName": "0-3公里",
+                                "chargeDetailMoney": "￥2.9",
+                                "item": [],
+                                "styleId": 0,
+                                "showPopover": false,
+                                "popover": {
+                                    "title": "",
+                                    "content": "",
+                                    "parsingRule": [],
+                                    "activityUrl": null
+                                },
+                                "isSharpShooter": false,
+                                "sharpShooterTag": 0,
+                                "popupDiscountInfo": null
+                            },
+                            {
+                                "chargeDetailName": "3公里以上",
+                                "chargeDetailMoney": "￥2",
+                                "item": [],
+                                "styleId": 0,
+                                "showPopover": false,
+                                "popover": {
+                                    "title": "",
+                                    "content": "",
+                                    "parsingRule": [],
+                                    "activityUrl": null
+                                },
+                                "isSharpShooter": false,
+                                "sharpShooterTag": 0,
+                                "popupDiscountInfo": null
+                            }
+                        ],
+                        "styleId": 0,
+                        "showPopover": false,
+                        "popover": {
+                            "title": "",
+                            "content": "",
+                            "parsingRule": [],
+                            "activityUrl": null
+                        },
+                        "isSharpShooter": false,
+                        "sharpShooterTag": 0,
+                        "popupDiscountInfo": null
+                    }
+                ],
+                "order": 60,
+                "popupSubTitle": "包括配送服务、骑手管理、配送客服咨询、配送系统建设及维护等费用（配送服务费受距离、时段等多因素影响，可能出现较大波动）",
+                "popupTotalChargeExtension": "",
+                "popupTotalChargeExtensionStyleId": 0,
+                "chargeNameExtend": "长途配送，难度加大",
+                "chargeRulesType": 0,
+                "calculationRules": "配送服务费=距离收费+价格收费+时段收费",
+                "showRemindStyle": 1,
+                "separateStyle": 0,
+                "subSettleDynamicList": [],
+                "popupTitle": "配送服务费",
+                "appChargeRules": "",
+                "pcChargeRules": "",
+                "appStyleId": "1",
+                "pcStyleId": "6",
+                "chargeNameExtendIcon": 0,
+                "tagList": [],
+                "popupDiscountInfo": {
+                    "isShow": false,
+                    "popupDiscountTag": null,
+                    "disCountDesc": null
+                },
+                "popupBottomInfo": {
+                    "isShow": false,
+                    "isShowTagIcon": false,
+                    "isSharpShooter": false,
+                    "prefixMsg": null,
+                    "amountMsg": null,
+                    "suffixMsg": null,
+                    "markType": 0,
+                    "popupWindow": null,
+                    "appUrl": null,
+                    "pcUrl": null,
+                    "sharpShooterTag": 0
+                },
+                "popupTotalChargeItems": [],
+                "invoiceTip": "",
+                "activityInfo": null,
+                "starPriceInfo": null,
+                "chargeLabelList": null,
+                "subWarningReason": null,
+                "sqsZljAmount": null,
+                "sqsZljAmountText": null,
+                "zljAmount": null,
+                "zljAmountText": null
+            },
+            {
+                "showRemind": false,
+                "toast": "",
+                "chargeName": "预计收入",
+                "totalCharge": "￥4.86",
+                "popupTotalChargeName": "合计",
+                "popupTotalCharge": "￥4.86",
+                "chargeRulesName": "",
+                "item": [],
+                "order": 70,
+                "popupSubTitle": "",
+                "popupTotalChargeExtension": "",
+                "popupTotalChargeExtensionStyleId": 0,
+                "chargeNameExtend": "",
+                "chargeRulesType": 0,
+                "calculationRules": "",
+                "showRemindStyle": 0,
+                "separateStyle": 0,
+                "subSettleDynamicList": [],
+                "popupTitle": "预计收入",
+                "appChargeRules": "",
+                "pcChargeRules": "",
+                "appStyleId": "2",
+                "pcStyleId": "2",
+                "chargeNameExtendIcon": 0,
+                "tagList": [],
+                "popupDiscountInfo": {
+                    "isShow": false,
+                    "popupDiscountTag": null,
+                    "disCountDesc": null
+                },
+                "popupBottomInfo": {
+                    "isShow": false,
+                    "isShowTagIcon": false,
+                    "isSharpShooter": false,
+                    "prefixMsg": null,
+                    "amountMsg": null,
+                    "suffixMsg": null,
+                    "markType": 0,
+                    "popupWindow": null,
+                    "appUrl": null,
+                    "pcUrl": null,
+                    "sharpShooterTag": 0
+                },
+                "popupTotalChargeItems": [],
+                "invoiceTip": "",
+                "activityInfo": null,
+                "starPriceInfo": null,
+                "chargeLabelList": null,
+                "subWarningReason": null,
+                "sqsZljAmount": null,
+                "sqsZljAmountText": null,
+                "zljAmount": null,
+                "zljAmountText": null
+            },
+            {
+                "showRemind": true,
+                "toast": "",
+                "chargeName": "顾客商品实付",
+                "totalCharge": "",
+                "popupTotalChargeName": "合计",
+                "popupTotalCharge": "￥10.42",
+                "chargeRulesName": "",
+                "item": [
+                    {
+                        "chargeDetailName": "商品折后总价",
+                        "chargeDetailMoney": "￥23.42",
+                        "item": [],
+                        "styleId": 0,
+                        "showPopover": true,
+                        "popover": {
+                            "title": "商品折后总价",
+                            "content": "商品折后总价指商家给商品设置折扣后（如折扣商品、第二份半价、超值换购等），订单内所有商品的折后价格之和，再加上打包费。",
+                            "parsingRule": [],
+                            "activityUrl": null
+                        },
+                        "isSharpShooter": false,
+                        "sharpShooterTag": 0,
+                        "popupDiscountInfo": null
+                    },
+                    {
+                        "chargeDetailName": "商家给顾客的订单优惠",
+                        "chargeDetailMoney": "-￥8.0",
+                        "item": [],
+                        "styleId": 0,
+                        "showPopover": false,
+                        "popover": {
+                            "title": "",
+                            "content": "",
+                            "parsingRule": [],
+                            "activityUrl": null
+                        },
+                        "isSharpShooter": false,
+                        "sharpShooterTag": 0,
+                        "popupDiscountInfo": null
+                    },
+                    {
+                        "chargeDetailName": "平台给顾客的补贴",
+                        "chargeDetailMoney": "-￥5.0",
+                        "item": [
+                            {
+                                "chargeDetailName": "用户使用了神券（平台补贴￥5.00 ）",
+                                "chargeDetailMoney": "-￥5.0",
+                                "item": null,
+                                "styleId": 0,
+                                "showPopover": false,
+                                "popover": {
+                                    "title": "",
+                                    "content": "",
+                                    "parsingRule": [],
+                                    "activityUrl": null
+                                },
+                                "isSharpShooter": false,
+                                "sharpShooterTag": 0,
+                                "popupDiscountInfo": null
+                            }
+                        ],
+                        "styleId": 0,
+                        "showPopover": false,
+                        "popover": {
+                            "title": "",
+                            "content": "",
+                            "parsingRule": [],
+                            "activityUrl": null
+                        },
+                        "isSharpShooter": false,
+                        "sharpShooterTag": 0,
+                        "popupDiscountInfo": null
+                    }
+                ],
+                "order": 80,
+                "popupSubTitle": "",
+                "popupTotalChargeExtension": "",
+                "popupTotalChargeExtensionStyleId": 0,
+                "chargeNameExtend": "",
+                "chargeRulesType": 0,
+                "calculationRules": "本单顾客另支付了0.0元的顾客配送费",
+                "showRemindStyle": 0,
+                "separateStyle": 0,
+                "subSettleDynamicList": [],
+                "popupTitle": "顾客商品实付",
+                "appChargeRules": "",
+                "pcChargeRules": "",
+                "appStyleId": "3",
+                "pcStyleId": "4",
+                "chargeNameExtendIcon": 0,
+                "tagList": [],
+                "popupDiscountInfo": {
+                    "isShow": false,
+                    "popupDiscountTag": null,
+                    "disCountDesc": null
+                },
+                "popupBottomInfo": {
+                    "isShow": false,
+                    "isShowTagIcon": false,
+                    "isSharpShooter": false,
+                    "prefixMsg": null,
+                    "amountMsg": null,
+                    "suffixMsg": null,
+                    "markType": 0,
+                    "popupWindow": null,
+                    "appUrl": null,
+                    "pcUrl": null,
+                    "sharpShooterTag": 0
+                },
+                "popupTotalChargeItems": [],
+                "invoiceTip": "查看应向用户开具发票的金额",
+                "activityInfo": null,
+                "starPriceInfo": null,
+                "chargeLabelList": null,
+                "subWarningReason": null,
+                "sqsZljAmount": null,
+                "sqsZljAmountText": null,
+                "zljAmount": null,
+                "zljAmountText": null
+            }
+        ]
+    },
+    "foodInfo": {
+        "remark": "顾客需要餐具；",
+        "invoiceTitle": "",
+        "invoiceTaxpayerId": "",
+        "foodKindsAndNum": "9种商品，共9件",
+        "cartDetailVos": [
+            {
+                "cartName": "1号口袋",
+                "details": [
+                    {
+                        "foodName": "水晶凉皮（口感偏硬）",
+                        "foodPrice": 2.88,
+                        "count": 1,
+                        "originFoodPrice": 2.88,
+                        "discountPoint": "",
+                        "cartId": 0,
+                        "foodId": 30985321697,
+                        "detailId": "7571949780500",
+                        "subDetails": [],
+                        "isSharpShooter": false,
+                        "productV3Details": "",
+                        "sharpShooterTag": 0,
+                        "foodDiscountPrice": 2.88,
+                        "showFoodDiscountPrice": true
+                    },
+                    {
+                        "foodName": "素毛肚",
+                        "foodPrice": 3.5,
+                        "count": 1,
+                        "originFoodPrice": 3.5,
+                        "discountPoint": "",
+                        "cartId": 0,
+                        "foodId": 30983150813,
+                        "detailId": "7571949780564",
+                        "subDetails": [],
+                        "isSharpShooter": false,
+                        "productV3Details": "",
+                        "sharpShooterTag": 0,
+                        "foodDiscountPrice": 3.5,
+                        "showFoodDiscountPrice": true
+                    },
+                    {
+                        "foodName": "云丝",
+                        "foodPrice": 2.88,
+                        "count": 1,
+                        "originFoodPrice": 2.88,
+                        "discountPoint": "",
+                        "cartId": 0,
+                        "foodId": 30985321712,
+                        "detailId": "7571949780628",
+                        "subDetails": [],
+                        "isSharpShooter": false,
+                        "productV3Details": "",
+                        "sharpShooterTag": 0,
+                        "foodDiscountPrice": 2.88,
+                        "showFoodDiscountPrice": true
+                    },
+                    {
+                        "foodName": "豆腐皮",
+                        "foodPrice": 2.88,
+                        "count": 1,
+                        "originFoodPrice": 2.88,
+                        "discountPoint": "",
+                        "cartId": 0,
+                        "foodId": 30985321710,
+                        "detailId": "7571949780692",
+                        "subDetails": [],
+                        "isSharpShooter": false,
+                        "productV3Details": "",
+                        "sharpShooterTag": 0,
+                        "foodDiscountPrice": 2.88,
+                        "showFoodDiscountPrice": true
+                    },
+                    {
+                        "foodName": "点🌟收藏门店随机荤菜一份",
+                        "foodPrice": 2.5,
+                        "count": 1,
+                        "originFoodPrice": 5.0,
+                        "discountPoint": "5.0折",
+                        "cartId": 0,
+                        "foodId": 30983900717,
+                        "detailId": "7571949780756",
+                        "subDetails": [],
+                        "isSharpShooter": false,
+                        "productV3Details": "",
+                        "sharpShooterTag": 0,
+                        "foodDiscountPrice": 2.5,
+                        "showFoodDiscountPrice": true
+                    },
+                    {
+                        "foodName": "口味必选哦（如不勾选与备注冲突以此为准）(微微辣 不麻 香菜 蒜末 要凉拌的（口味好）)",
+                        "foodPrice": 0.0,
+                        "count": 1,
+                        "originFoodPrice": 0.0,
+                        "discountPoint": "",
+                        "cartId": 0,
+                        "foodId": 30984926537,
+                        "detailId": "7571949780820",
+                        "subDetails": [],
+                        "isSharpShooter": false,
+                        "productV3Details": "",
+                        "sharpShooterTag": 0,
+                        "foodDiscountPrice": 0.0,
+                        "showFoodDiscountPrice": true
+                    },
+                    {
+                        "foodName": "千张丝",
+                        "foodPrice": 3.5,
+                        "count": 1,
+                        "originFoodPrice": 3.5,
+                        "discountPoint": "",
+                        "cartId": 0,
+                        "foodId": 30983150824,
+                        "detailId": "7571949780884",
+                        "subDetails": [],
+                        "isSharpShooter": false,
+                        "productV3Details": "",
+                        "sharpShooterTag": 0,
+                        "foodDiscountPrice": 3.5,
+                        "showFoodDiscountPrice": true
+                    },
+                    {
+                        "foodName": "点🌟收藏门店  花生一份（20g）限购一份，多点不送★★",
+                        "foodPrice": 0.5,
+                        "count": 1,
+                        "originFoodPrice": 3.5,
+                        "discountPoint": "1.4折",
+                        "cartId": 0,
+                        "foodId": 31092534463,
+                        "detailId": "7571949780948",
+                        "subDetails": [],
+                        "isSharpShooter": false,
+                        "productV3Details": "",
+                        "sharpShooterTag": 0,
+                        "foodDiscountPrice": 0.5,
+                        "showFoodDiscountPrice": true
+                    },
+                    {
+                        "foodName": "海带丝",
+                        "foodPrice": 2.88,
+                        "count": 1,
+                        "originFoodPrice": 2.88,
+                        "discountPoint": "",
+                        "cartId": 0,
+                        "foodId": 30985321700,
+                        "detailId": "7571949781012",
+                        "subDetails": [],
+                        "isSharpShooter": false,
+                        "productV3Details": "",
+                        "sharpShooterTag": 0,
+                        "foodDiscountPrice": 2.88,
+                        "showFoodDiscountPrice": true
+                    }
+                ]
+            }
+        ],
+        "userLabelVo": {
+            "isShow": true,
+            "contents": [
+                {
+                    "type": 17,
+                    "info": "下单3次"
+                }
+            ]
+        },
+        "customerRemark": "有备注"
+    },
+    "userCompensateInfo": {
+        "title": "",
+        "time": "",
+        "moneyDesc": "",
+        "reasonDesc": null,
+        "pictures": [],
+        "appealInfoVo": {
+            "isShow": false,
+            "desc": null,
+            "appealInfo": null
+        },
+        "isShow": false,
+        "compensateRules": null,
+        "applyBtnRefreshTime": 0,
+        "applyEntranceGray": false,
+        "sortSecond": 0
+    },
+    "mealAbnormalInfo": {
+        "appealInfoVo": {
+            "isShow": false,
+            "appealWarningType": 0,
+            "appealWarningContentVo": {
+                "appAppealWarningContent": "",
+                "pcAppealWarningContent": ""
+            },
+            "appealTimeoutVo": {
+                "isShow": false,
+                "appealTimeout": 360
+            },
+            "appealGuideVo": {
+                "isToShow": false,
+                "appealTimeLimit": 360
+            },
+            "appealButtonVo": {
+                "isToShow": false,
+                "appealTimeLimit": 360,
+                "riderNoticeMealSlowTime": 0,
+                "appealTimeout": 360
+            }
+        },
+        "appealRecordVo": {
+            "isShow": false,
+            "appealRecords": []
+        },
+        "mealAbnormalBasicVo": {
+            "orderAppealStatus": 0,
+            "sendoutExSign": 0
+        }
+    },
+    "refundInfo": {
+        "refundSuggestionVo": {
+            "isShow": false,
+            "refundSuggestions": null
+        },
+        "refundRecords": [],
+        "saleSchedules": [],
+        "showInsuranceAdvice": false,
+        "preResponsibilityReasonVo": {
+            "isShow": false,
+            "title": null
+        },
+        "preResponsibilityButtonVo": {
+            "isShow": false,
+            "title": null
+        },
+        "showInsuranceAdviceDesc": "",
+        "preResponsibleParty": 0,
+        "isSaleInfoGray": true,
+        "refundBasicVo": {
+            "isPartRefundApply": false,
+            "refundType": -1
+        },
+        "insuranceAdviceSuggestVo": {
+            "tag": null,
+            "title": null,
+            "detail": null,
+            "linkName": null,
+            "linkUrl": null,
+            "isShow": false
+        },
+        "isNewCansun": false,
+        "afterSaleIssueGray": false,
+        "sortSecond": 0,
+        "refundBlockVersion": 0,
+        "instantRefundJudgeInfo": {
+            "title": "",
+            "isShow": false,
+            "afterSaleId": 0,
+            "subTitle": "",
+            "timestamp": 0,
+            "content": [],
+            "billTime": 0
+        },
+        "waitingRefundVo": null,
+        "majorDisputeAuditInfo": null
+    },
+    "responsibleInfo": {
+        "responsibleInfos": [],
+        "responsibleAppealVo": {
+            "isCanAppeal": false,
+            "deadlineTime": 0,
+            "canAppealDesc": null,
+            "canNotAppealDesc": null
+        },
+        "viewBillButtonVo": {
+            "isShow": false,
+            "context": null,
+            "periodType": 0,
+            "periodId": null,
+            "isUserResponsible": false,
+            "userResponsibleTime": 0
+        },
+        "responsibleLinkTip": null,
+        "applyCompensateInfo": null
+    },
+    "foodSafeInfos": []
+  }
+}
+

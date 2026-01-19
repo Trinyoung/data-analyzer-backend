@@ -41,14 +41,28 @@ export class ElemeSyncService {
     // 如果是字符串，尝试解析
     if (typeof bodyParams === 'string') {
       try {
-        const parsed = JSON.parse(bodyParams);
+        let cleanedString = bodyParams.trim();
+
+        // 处理 bash 的 $'...' 语法
+        if (cleanedString.startsWith("$'") && cleanedString.endsWith("'")) {
+          cleanedString = cleanedString.substring(2, cleanedString.length - 1);
+          this.logger.debug("移除了 bodyParams 字符串的 bash $'...' 包裹");
+        }
+
+        this.logger.debug(
+          `尝试解析bodyParams字符串，前200字符: ${cleanedString.substring(0, 200)}...`,
+        );
+
+        const parsed = JSON.parse(cleanedString);
         // 如果解析后仍然是字符串，再次尝试解析（处理双重序列化的情况）
         if (typeof parsed === 'string') {
           return JSON.parse(parsed);
         }
         return parsed;
       } catch (error: any) {
-        this.logger.warn(`解析bodyParams字符串失败: ${error.message}`);
+        this.logger.warn(
+          `解析请求体JSON失败: ${error.message}, 原始数据前200字符: ${bodyParams.substring(0, 200)}...`,
+        );
         return {};
       }
     }
@@ -67,12 +81,19 @@ export class ElemeSyncService {
     queryParams: Record<string, string>;
     bodyParams: Record<string, any>;
   } {
-    // 预处理：移除换行符和反斜杠，合并为单行
+    // 预处理：移除多重转义的换行符和反斜杠，合并为单行
     // 处理多行curl命令（使用反斜杠换行的情况）
     const normalizedCommand = curlCommand
+      .replace(/\\\\\\n/g, '') // 移除多重转义的换行符 \\\\\\n
+      .replace(/\\\\n/g, '') // 移除双重转义的换行符 \\\\n
+      .replace(/\\n/g, '') // 移除单重转义的换行符 \\n
       .replace(/\\\s*\n\s*/g, ' ') // 移除反斜杠和换行
       .replace(/\s+/g, ' ') // 合并多个空格
       .trim();
+
+    this.logger.debug(
+      `预处理后的curl命令: ${normalizedCommand.substring(0, 200)}...`,
+    );
 
     // 提取URL（在单引号或双引号之间）
     const urlMatch = normalizedCommand.match(/curl\s+['"]([^'"]+)['"]/);
@@ -142,13 +163,24 @@ export class ElemeSyncService {
       }
 
       if (startPos < normalizedCommand.length) {
-        const firstChar = normalizedCommand[startPos];
+        // 检查是否是 bash 的 $'...' 语法
+        let actualStartPos = startPos;
+        const hasBashDollarQuote =
+          normalizedCommand[startPos] === '$' &&
+          normalizedCommand[startPos + 1] === "'";
+        if (hasBashDollarQuote) {
+          // 跳过 $' 前缀
+          actualStartPos = startPos + 1;
+          this.logger.debug("检测到 bash $'...' 语法，已移除 $ 前缀");
+        }
+
+        const firstChar = normalizedCommand[actualStartPos];
         let jsonString = '';
 
         // 检查是否以引号开始
         if (firstChar === "'" || firstChar === '"') {
           const quote = firstChar;
-          let pos = startPos + 1;
+          let pos = actualStartPos + 1;
           let escaped = false;
 
           // 手动解析引号内的内容，处理转义
@@ -183,11 +215,11 @@ export class ElemeSyncService {
           }
         } else {
           // 没有引号，直接提取到下一个参数或命令结束
-          let pos = startPos;
+          let pos = actualStartPos;
           while (pos < normalizedCommand.length) {
             // 如果遇到下一个参数（以 - 开头且前面是空格），停止
             if (
-              pos > startPos &&
+              pos > actualStartPos &&
               normalizedCommand[pos] === '-' &&
               /\s/.test(normalizedCommand[pos - 1])
             ) {
@@ -202,46 +234,26 @@ export class ElemeSyncService {
         // 解析 JSON
         if (jsonString) {
           try {
-            console.log(jsonString, 'jsonString =================>');
-            bodyParams = JSON.parse(jsonString);
+            // 移除可能的 bash $'...' 语法残留
+            // 如果 JSON 字符串以 ${ 开头，说明是 $'{"...' 的情况
+            if (jsonString.startsWith('${')) {
+              jsonString = jsonString.substring(1); // 移除开头的 $
+              this.logger.debug('移除了 JSON 字符串开头的 $ 字符');
+            }
 
-            // 忽略日期参数（这些参数会在同步时自动使用当天日期）
-            // 饿了么的日期参数在 params.condition 中：beginTime 和 endTime
+            this.logger.debug(
+              `解析的JSON字符串: ${jsonString.substring(0, 500)}...`,
+            );
+            bodyParams = JSON.parse(jsonString);
+            this.logger.log('✅ 成功解析请求体参数');
+
+            // 饿了么不需要忽略日期参数，因为支持跨天同步
+            // beginTime 和 endTime 是批量同步的关键参数
             if (bodyParams.params && bodyParams.params.condition) {
               const condition = bodyParams.params.condition;
-              const ignoredParams: string[] = [];
-
-              if (condition.beginTime !== undefined) {
-                ignoredParams.push(`beginTime=${condition.beginTime}`);
-                delete condition.beginTime;
-              }
-              if (condition.endTime !== undefined) {
-                ignoredParams.push(`endTime=${condition.endTime}`);
-                delete condition.endTime;
-              }
-
-              // 也检查其他可能的日期参数
-              const dateParamKeys = [
-                'startDate',
-                'endDate',
-                'orderStartTime',
-                'orderEndTime',
-                'startTime',
-                'beginDate',
-              ];
-
-              dateParamKeys.forEach((dateKey) => {
-                if (condition[dateKey] !== undefined) {
-                  ignoredParams.push(`${dateKey}=${condition[dateKey]}`);
-                  delete condition[dateKey];
-                }
-              });
-
-              if (ignoredParams.length > 0) {
-                this.logger.log(
-                  `忽略日期参数: ${ignoredParams.join(', ')}（将在同步时自动使用当天日期）`,
-                );
-              }
+              this.logger.log(
+                `解析到日期参数: beginTime=${condition.beginTime}, endTime=${condition.endTime}`,
+              );
             }
 
             // 也检查顶级日期参数
@@ -308,27 +320,53 @@ export class ElemeSyncService {
     name: string,
     curlCommand: string,
   ): Promise<ElemeSyncConfigDocument> {
-    const parsed = this.parseCurlCommand(curlCommand);
+    try {
+      this.logger.log(`开始更新饿了么同步配置: ${name}`);
+      this.logger.debug(`curl命令长度: ${curlCommand.length}`);
 
-    // 确保 bodyParams 是对象而不是字符串
-    const normalizedBodyParams = this.normalizeBodyParams(parsed.bodyParams);
+      const parsed = this.parseCurlCommand(curlCommand);
 
-    const config = await this.syncConfigModel.findOneAndUpdate(
-      { name },
-      {
-        name,
-        url: parsed.url,
-        method: parsed.method,
-        headers: parsed.headers,
-        queryParams: parsed.queryParams,
-        bodyParams: normalizedBodyParams,
-        isActive: true,
-      },
-      { upsert: true, new: true },
-    );
+      this.logger.log(`解析结果 - URL: ${parsed.url}`);
+      this.logger.log(`解析结果 - Method: ${parsed.method}`);
+      this.logger.log(
+        `解析结果 - Headers数量: ${Object.keys(parsed.headers).length}`,
+      );
+      this.logger.log(
+        `解析结果 - QueryParams数量: ${Object.keys(parsed.queryParams).length}`,
+      );
 
-    this.logger.log(`饿了么同步配置已更新: ${name}`);
-    return config;
+      // 确保 bodyParams 是对象而不是字符串
+      const normalizedBodyParams = this.normalizeBodyParams(parsed.bodyParams);
+
+      this.logger.log(
+        `规范化后的bodyParams: ${JSON.stringify(normalizedBodyParams).substring(0, 200)}...`,
+      );
+
+      const config = await this.syncConfigModel.findOneAndUpdate(
+        { name },
+        {
+          name,
+          url: parsed.url,
+          method: parsed.method,
+          headers: parsed.headers,
+          queryParams: parsed.queryParams,
+          bodyParams: normalizedBodyParams,
+          isActive: true,
+        },
+        { upsert: true, new: true },
+      );
+
+      this.logger.log(
+        `✅ 饿了么同步配置已保存到数据库: ${name} (ID: ${config._id})`,
+      );
+      this.sseService.sendInfo(`饿了么同步配置已更新: ${name}`);
+
+      return config;
+    } catch (error: any) {
+      this.logger.error(`配置保存失败: ${error.message}`, error.stack);
+      this.sseService.sendError(`饿了么配置保存失败: ${error.message}`);
+      throw new Error(`配置保存失败: ${error.message}`);
+    }
   }
 
   /**
@@ -488,6 +526,16 @@ export class ElemeSyncService {
       bodyParams.params.condition.endTime = endTime;
     }
 
+    // ⚠️ 重要：设置分页参数，规避分页问题
+    // offset: 0（从第一条开始）
+    // limit: 1023（每次获取1023条，足够覆盖绝大多数单日订单）
+    // 这样可以避免复杂的分页逻辑，在一次请求中获取当天的所有订单
+    if (bodyParams.params && bodyParams.params.condition) {
+      bodyParams.params.condition.offset = 0;
+      bodyParams.params.condition.limit = 1023;
+      this.logger.debug(`设置分页参数: offset=0, limit=1023（规避分页风险）`);
+    }
+
     const axiosConfig: AxiosRequestConfig = {
       method: config.method as any,
       url: url.toString(),
@@ -619,20 +667,39 @@ export class ElemeSyncService {
         const existing = await this.elemeOrderModel
           .findOne({ orderId: orderId.toString() })
           .exec();
-        if (existing) {
-          this.logger.debug(`订单 ${orderId} 已存在，跳过`);
-          skippedCount++;
-          continue;
-        }
 
-        // 提取订单时间
-        const orderTime = order.createTime
-          ? new Date(order.createTime)
-          : order.orderTime
-            ? new Date(order.orderTime)
-            : order.createdAt
-              ? new Date(order.createdAt)
-              : new Date(date);
+        // 提取订单时间（下单时间）
+        // activeTime 是饿了么订单的激活时间，即下单时间
+        // 饿了么时间格式："2026-01-12T19:54:47"（北京时间，无时区标识）
+        // 需要明确当作北京时间处理，然后转换为UTC存储
+        const parseElemeTime = (timeStr: string): Date => {
+          if (!timeStr) return new Date();
+          // 解析ISO格式时间字符串（无时区标识，当作北京时间）
+          const match = timeStr.match(/(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/);
+          if (match) {
+            const year = parseInt(match[1], 10);
+            const month = parseInt(match[2], 10) - 1;
+            const day = parseInt(match[3], 10);
+            const hour = parseInt(match[4], 10);
+            const minute = parseInt(match[5], 10);
+            const second = parseInt(match[6], 10);
+            // 将北京时间转换为UTC时间（减去8小时）
+            const beijingTimestamp = Date.UTC(year, month, day, hour, minute, second);
+            return new Date(beijingTimestamp - 8 * 60 * 60 * 1000);
+          }
+          // 如果不是标准格式，尝试直接解析（向后兼容）
+          return new Date(timeStr);
+        };
+
+        const orderTime = order.activeTime
+          ? parseElemeTime(order.activeTime)
+          : order.createTime
+            ? parseElemeTime(order.createTime)
+            : order.orderTime
+              ? parseElemeTime(order.orderTime)
+              : order.createdAt
+                ? parseElemeTime(order.createdAt)
+                : new Date(date + 'T00:00:00.000Z');
 
         // 提取门店信息
         const storeId =
@@ -662,8 +729,8 @@ export class ElemeSyncService {
           order.userPayMoney ||
           amount;
 
-        // 创建新订单记录
-        await this.elemeOrderModel.create({
+        const now = new Date();
+        const orderDataToSave = {
           orderId: orderId.toString(),
           orderDate: orderTime,
           storeId: storeId?.toString(),
@@ -673,13 +740,27 @@ export class ElemeSyncService {
           actualAmount,
           orderData: order,
           syncConfigId: configId,
-          syncedAt: new Date(),
-        });
+          syncedAt: now,
+        };
 
-        savedCount++;
-        this.logger.debug(
-          `成功保存订单: ${orderId}, 门店: ${storeName}, 金额: ${actualAmount}`,
-        );
+        if (existing) {
+          // 订单已存在，更新数据（特别是状态可能会变化）
+          const oldStatus = existing.status;
+          Object.assign(existing, orderDataToSave);
+          await existing.save();
+          savedCount++; // 更新也算作保存
+          const statusChanged = oldStatus !== status;
+          this.logger.debug(
+            `🔄 订单已更新: ${orderId}, 状态: ${status}${statusChanged ? ` (原状态: ${oldStatus || '未知'})` : ''}`,
+          );
+        } else {
+          // 创建新订单记录
+          await this.elemeOrderModel.create(orderDataToSave);
+          savedCount++;
+          this.logger.debug(
+            `成功保存订单: ${orderId}, 门店: ${storeName}, 金额: ${actualAmount}`,
+          );
+        }
       } catch (error: any) {
         errorCount++;
         this.logger.error(
@@ -753,6 +834,20 @@ export class ElemeSyncService {
 
         const successMsg = `日期 ${date} 的订单数据同步成功，共 ${orders.length} 条订单`;
         this.logger.log(successMsg);
+
+        // ⚠️ 检查订单数量是否接近限制（1023）
+        // 如果订单数 >= 1000，可能存在数据遗漏风险
+        if (orders.length >= 1000) {
+          const warningMsg = `⚠️ 警告：日期 ${date} 获取到 ${orders.length} 条订单，接近分页限制（1023），可能存在数据遗漏！建议检查饿了么后台该日期的实际订单总数。`;
+          this.logger.warn(warningMsg);
+          this.sseService.sendWarning(warningMsg, {
+            date,
+            orderCount: orders.length,
+            limit: 1023,
+            risk: '可能有订单未同步',
+          });
+        }
+
         this.sseService.sendSuccess(successMsg, {
           date,
           orderCount: orders.length,
@@ -761,7 +856,7 @@ export class ElemeSyncService {
         return {
           success: true,
           message: successMsg,
-          data: { date, orderCount: orders.length },
+          data: { date, orderCount: orders.length, totalOrders: orders.length },
         };
       } catch (error: any) {
         lastError = error;
@@ -904,5 +999,186 @@ export class ElemeSyncService {
 
     this.logger.log(`定时任务：开始同步日期 ${dateStr} 的订单数据`);
     await this.syncOrderByDate(dateStr, configName);
+  }
+
+  /**
+   * 批量同步日期范围内的订单数据
+   *
+   * ⭐ 饿了么优势：可以用同一个配置同步多个日期的数据
+   * 只需要动态修改 bodyParams.params.condition.beginTime 和 endTime
+   *
+   * @param startDate 开始日期 (YYYY-MM-DD)
+   * @param endDate 结束日期 (YYYY-MM-DD)
+   * @param configName 配置名称
+   * @param options 可选配置
+   * @returns 同步结果
+   */
+  async syncDateRange(
+    startDate: string,
+    endDate: string,
+    configName: string = 'default',
+    options?: {
+      delayBetweenDays?: number; // 每天之间的延迟（毫秒），避免请求过快
+      stopOnError?: boolean; // 遇到错误是否停止
+    },
+  ): Promise<{
+    success: boolean;
+    message: string;
+    data: {
+      total: number;
+      succeeded: number;
+      failed: number;
+      details: Array<{
+        date: string;
+        success: boolean;
+        message: string;
+        orderCount?: number;
+      }>;
+    };
+  }> {
+    const delayBetweenDays = options?.delayBetweenDays || 1000; // 默认1秒
+    const stopOnError = options?.stopOnError || false;
+
+    // 验证日期格式
+    const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+    if (!datePattern.test(startDate) || !datePattern.test(endDate)) {
+      throw new Error('日期格式不正确，应为 YYYY-MM-DD');
+    }
+
+    // 生成日期列表
+    const dates: string[] = [];
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+
+    if (start > end) {
+      throw new Error('开始日期不能晚于结束日期');
+    }
+
+    const current = new Date(start);
+    while (current <= end) {
+      dates.push(current.toISOString().split('T')[0]);
+      current.setDate(current.getDate() + 1);
+    }
+
+    this.logger.log(
+      `开始批量同步日期范围：${startDate} 至 ${endDate}，共 ${dates.length} 天`,
+    );
+    this.sseService.sendInfo(
+      `开始批量同步：${startDate} 至 ${endDate}（${dates.length}天）`,
+      { startDate, endDate, totalDays: dates.length },
+    );
+
+    const results: Array<{
+      date: string;
+      success: boolean;
+      message: string;
+      orderCount?: number;
+    }> = [];
+
+    let succeeded = 0;
+    let failed = 0;
+
+    for (let i = 0; i < dates.length; i++) {
+      const date = dates[i];
+      const progress = `${i + 1}/${dates.length}`;
+
+      try {
+        this.logger.log(`[${progress}] 同步日期: ${date}`);
+        this.sseService.sendInfo(`[${progress}] 正在同步: ${date}`);
+
+        const result = await this.syncOrderByDate(date, configName);
+
+        if (result.success) {
+          succeeded++;
+          const orderCount = result.data?.totalOrders || 0;
+          results.push({
+            date,
+            success: true,
+            message: result.message,
+            orderCount,
+          });
+
+          this.logger.log(
+            `[${progress}] ✅ ${date} 同步成功，获取 ${orderCount} 条订单`,
+          );
+          this.sseService.sendInfo(
+            `[${progress}] ✅ ${date} 成功（${orderCount}条）`,
+          );
+        } else {
+          failed++;
+          results.push({
+            date,
+            success: false,
+            message: result.message,
+          });
+
+          this.logger.warn(
+            `[${progress}] ❌ ${date} 同步失败: ${result.message}`,
+          );
+          this.sseService.sendWarning(`[${progress}] ❌ ${date} 失败`, {
+            date,
+            error: result.message,
+          });
+
+          if (stopOnError) {
+            this.logger.warn('stopOnError=true，停止批量同步');
+            break;
+          }
+        }
+
+        // 延迟（除了最后一天）
+        if (i < dates.length - 1 && delayBetweenDays > 0) {
+          this.logger.debug(`等待 ${delayBetweenDays}ms 后继续...`);
+          await new Promise((resolve) => setTimeout(resolve, delayBetweenDays));
+        }
+      } catch (error: any) {
+        failed++;
+        const errorMsg = error.message || '未知错误';
+
+        results.push({
+          date,
+          success: false,
+          message: errorMsg,
+        });
+
+        this.logger.error(
+          `[${progress}] ❌ ${date} 同步异常: ${errorMsg}`,
+          error.stack,
+        );
+        this.sseService.sendError(`[${progress}] ❌ ${date} 异常`, {
+          date,
+          error: errorMsg,
+        });
+
+        if (stopOnError) {
+          this.logger.warn('stopOnError=true，停止批量同步');
+          break;
+        }
+
+        // 出错后也要延迟，避免连续错误
+        if (i < dates.length - 1 && delayBetweenDays > 0) {
+          await new Promise((resolve) => setTimeout(resolve, delayBetweenDays));
+        }
+      }
+    }
+
+    const summary = {
+      total: dates.length,
+      succeeded,
+      failed,
+      details: results,
+    };
+
+    const successRate = ((succeeded / dates.length) * 100).toFixed(1);
+    const message = `批量同步完成：成功 ${succeeded}/${dates.length} (${successRate}%)，失败 ${failed}`;
+
+    this.logger.log(message);
+    this.sseService.sendInfo(message, summary);
+
+    return {
+      success: succeeded > 0,
+      message,
+      data: summary,
+    };
   }
 }
