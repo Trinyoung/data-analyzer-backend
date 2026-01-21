@@ -2,6 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { chromium, Browser, BrowserContext } from 'playwright';
+import * as fs from 'fs';
+import * as path from 'path';
 import { ElemeOrder, ElemeOrderDocument } from '../schemas/eleme-order.schema';
 import {
   ElemeSyncConfig,
@@ -15,6 +17,7 @@ import {
 export class ElemePlaywrightSyncService {
   private readonly logger = new Logger(ElemePlaywrightSyncService.name);
   private browser: Browser | null = null;
+  private context: BrowserContext | null = null;
 
   constructor(
     @InjectModel(ElemeOrder.name)
@@ -40,29 +43,374 @@ export class ElemePlaywrightSyncService {
   }
 
   /**
-   * 初始化浏览器
+   * 初始化浏览器和上下文
+   * @param headless 是否无头模式
+   * @param persistentContext 是否使用持久化上下文（保存登录状态）
    */
-  async initBrowser(headless: boolean = true): Promise<void> {
-    if (this.browser) {
+  async initBrowser(
+    headless: boolean = true,
+    persistentContext: boolean = true,
+  ): Promise<void> {
+    if (this.context) {
+      this.logger.log('浏览器已启动，跳过初始化');
       return;
     }
 
-    this.logger.log('正在启动浏览器...');
-    this.browser = await chromium.launch({
-      headless: headless,
-      slowMo: 100,
-    });
-    this.logger.log('浏览器启动成功');
+    this.logger.log(`正在启动浏览器... (headless: ${headless}, persistent: ${persistentContext})`);
+
+    try {
+      if (persistentContext) {
+        // 使用持久化上下文，自动保存登录状态和Cookie
+        const userDataDir = './playwright-data/eleme';
+        this.logger.log(`使用持久化上下文，数据目录: ${userDataDir}`);
+        
+        try {
+          this.context = await chromium.launchPersistentContext(userDataDir, {
+            headless: headless,
+            viewport: { width: 1920, height: 1080 },
+            userAgent:
+              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            locale: 'zh-CN',
+            // 反检测配置
+            args: [
+              '--disable-blink-features=AutomationControlled',
+              '--disable-dev-shm-usage',
+              '--disable-setuid-sandbox',
+              '--no-sandbox',
+            ],
+            ignoreDefaultArgs: ['--enable-automation'],
+          });
+          
+          // 注入反检测脚本
+          await this.context.addInitScript(() => {
+            Object.defineProperty(navigator, 'webdriver', {
+              get: () => undefined,
+            });
+            Object.defineProperty(navigator, 'plugins', {
+              get: () => [1, 2, 3, 4, 5],
+            });
+            Object.defineProperty(navigator, 'languages', {
+              get: () => ['zh-CN', 'zh', 'en-US', 'en'],
+            });
+            (window as any).chrome = { runtime: {} };
+          });
+          
+          this.logger.log('✅ 浏览器启动成功（持久化上下文，已启用反检测）');
+        } catch (error: any) {
+          this.logger.error(`❌ 启动持久化浏览器上下文失败: ${error.message}`);
+          this.logger.error(`错误堆栈: ${error.stack}`);
+          
+          if (error.message.includes('Executable doesn\'t exist') || 
+              error.message.includes('browserType.launch') ||
+              error.message.includes('Failed to launch')) {
+            this.logger.error('提示：Playwright 浏览器未安装或损坏');
+            this.logger.error('请运行以下命令安装浏览器：');
+            this.logger.error('  npx playwright install chromium');
+            this.logger.error('或者安装所有浏览器：');
+            this.logger.error('  npx playwright install');
+          }
+          
+          throw error;
+        }
+      } else {
+        // 普通模式
+        this.logger.log('使用普通浏览器模式');
+        try {
+          this.browser = await chromium.launch({
+            headless: headless,
+            slowMo: 100,
+          });
+          this.logger.log('✅ 浏览器启动成功');
+        } catch (error: any) {
+          this.logger.error(`❌ 启动浏览器失败: ${error.message}`);
+          throw error;
+        }
+      }
+    } catch (error: any) {
+      this.logger.error(`浏览器初始化失败: ${error.message}`);
+      throw error;
+    }
   }
 
   /**
    * 关闭浏览器
    */
   async closeBrowser(): Promise<void> {
+    if (this.context) {
+      await this.context.close();
+      this.context = null;
+    }
     if (this.browser) {
       await this.browser.close();
       this.browser = null;
-      this.logger.log('浏览器已关闭');
+    }
+    this.logger.log('浏览器已关闭');
+  }
+
+  /**
+   * 检查是否已登录
+   */
+  private async checkLoginStatus(page: any): Promise<boolean> {
+    try {
+      const isLoggedIn = await page.evaluate(() => {
+        const cookies = document.cookie;
+        return (
+          cookies.includes('USERID') ||
+          cookies.includes('SID') ||
+          cookies.includes('ELEME_KEY')
+        );
+      });
+
+      this.logger.log(`登录状态检查: ${isLoggedIn ? '已登录' : '未登录'}`);
+      return isLoggedIn;
+    } catch (error: any) {
+      this.logger.error(`检查登录状态失败: ${error.message}`);
+      return false;
+    }
+  }
+
+  /**
+   * 登录到饿了么商家后台
+   */
+  async login(): Promise<boolean> {
+    try {
+      this.logger.log('开始饿了么登录流程...');
+      
+      if (!this.context) {
+        this.logger.log('正在初始化浏览器...');
+        try {
+          // 显示浏览器界面，方便用户扫码登录，使用持久化上下文
+          await this.initBrowser(false, true);
+          this.logger.log('✅ 浏览器初始化成功');
+        } catch (error: any) {
+          this.logger.error(`❌ 浏览器初始化失败: ${error.message}`);
+          this.logger.error(`错误堆栈: ${error.stack}`);
+          this.logger.error('提示：请确保已安装 Playwright 浏览器，运行: npx playwright install chromium');
+          throw error;
+        }
+      }
+
+      let page;
+      try {
+        page = await this.context!.newPage();
+        this.logger.log('✅ 创建新页面成功');
+      } catch (error: any) {
+        this.logger.error(`❌ 创建页面失败: ${error.message}`);
+        throw error;
+      }
+
+      try {
+        this.logger.log('访问饿了么商家后台登录页: https://melody.shop.ele.me/logined?add=1');
+        
+        try {
+          await page.goto('https://melody.shop.ele.me/logined?add=1', {
+            waitUntil: 'domcontentloaded',
+            timeout: 60000,
+          });
+          this.logger.log('✅ 页面初始导航成功');
+        } catch (error: any) {
+          this.logger.warn(`⚠️ 页面导航超时或失败: ${error.message}`);
+          this.logger.log('尝试继续执行...');
+        }
+
+        // 等待"加载账号"过程完成
+        this.logger.log('等待页面加载完成（可能需要加载账号信息）...');
+        this.logger.log('提示：如果页面显示"加载账号"或转圈，请耐心等待...');
+        
+        // 先等待一小段时间让页面开始渲染
+        await page.waitForTimeout(3000);
+        
+        // 智能等待：等待加载完成
+        this.logger.log('检测页面加载状态...');
+        try {
+          // 方案1: 等待加载指示器消失或二维码出现
+          await Promise.race([
+            // 等待没有"加载"相关的文本
+            page.waitForFunction(
+              () => {
+                const loadingTexts = ['加载账号', '加载中', 'loading', 'Loading', '加载', '请稍候'];
+                const bodyText = document.body?.innerText || '';
+                const hasLoadingText = loadingTexts.some(text => bodyText.includes(text));
+                
+                // 检查是否有二维码
+                const hasQRCode = !!document.querySelector(
+                  'img[src*="qrcode"], img[src*="qr"], canvas, .qrcode, [class*="qr"], [class*="QR"]'
+                );
+                
+                // 如果有二维码就认为加载完成，或者没有加载文本了
+                console.log('等待状态:', { hasLoadingText, hasQRCode });
+                return hasQRCode || !hasLoadingText;
+              },
+              { timeout: 45000, polling: 1000 }
+            ),
+            // 或者直接等待二维码元素出现
+            page.waitForSelector('img[src*="qrcode"], img[src*="qr"], canvas', { 
+              timeout: 45000,
+              state: 'visible'
+            }).then(() => {
+              this.logger.log('✅ 检测到二维码元素');
+            }).catch(() => null),
+            // 或者最多等待45秒
+            page.waitForTimeout(45000)
+          ]);
+          
+          this.logger.log('✅ 页面加载检测完成');
+        } catch (error: any) {
+          this.logger.warn(`页面加载检测超时: ${error.message}`);
+          this.logger.log('将继续执行，可能页面还在加载中...');
+        }
+        
+        // 再额外等待一段时间确保页面完全稳定
+        this.logger.log('等待页面完全稳定...');
+        await page.waitForTimeout(5000);
+        
+        // 获取当前页面信息
+        const currentUrl = page.url();
+        const pageTitle = await page.title();
+        this.logger.log(`当前URL: ${currentUrl}`);
+        this.logger.log(`页面标题: ${pageTitle}`);
+        
+        // 截图保存当前页面状态（用于调试）
+        try {
+          const screenshotDir = './debug-screenshots';
+          if (!fs.existsSync(screenshotDir)) {
+            fs.mkdirSync(screenshotDir, { recursive: true });
+            this.logger.log(`创建截图目录: ${screenshotDir}`);
+          }
+          const screenshotPath = path.join(screenshotDir, `eleme-login-${Date.now()}.png`);
+          await page.screenshot({ path: screenshotPath, fullPage: true });
+          this.logger.log(`📸 页面截图已保存: ${screenshotPath}`);
+        } catch (screenshotError: any) {
+          this.logger.warn(`截图保存失败: ${screenshotError.message}（这不影响登录流程）`);
+        }
+
+        // 检查页面内容
+        this.logger.log('检查页面内容和状态...');
+        
+        // 获取页面的主要元素信息（用于调试）
+        const pageInfo = await page.evaluate(() => {
+          const bodyText = document.body?.innerText?.substring(0, 200) || '';
+          const hasQRCode = !!document.querySelector('img[src*="qrcode"], canvas, .qrcode, [class*="qr"]');
+          const hasLoginButton = !!document.querySelector('button[type="submit"], .login-btn, [class*="login"]');
+          const hasInputField = !!document.querySelector('input[type="text"], input[type="password"], input[name*="user"], input[name*="phone"]');
+          
+          return {
+            bodyText,
+            hasQRCode,
+            hasLoginButton,
+            hasInputField,
+            url: window.location.href,
+            title: document.title
+          };
+        });
+        
+        this.logger.log('页面信息:');
+        this.logger.log(`  - 有二维码元素: ${pageInfo.hasQRCode ? '是' : '否'}`);
+        this.logger.log(`  - 有登录按钮: ${pageInfo.hasLoginButton ? '是' : '否'}`);
+        this.logger.log(`  - 有输入框: ${pageInfo.hasInputField ? '是' : '否'}`);
+        if (pageInfo.bodyText) {
+          this.logger.log(`  - 页面文本预览: ${pageInfo.bodyText}`);
+        }
+        
+        // 检查登录状态
+        this.logger.log('检查当前登录状态...');
+        const isLoggedIn = await this.checkLoginStatus(page);
+        const finalUrl = page.url();
+        
+        this.logger.log(`最终URL: ${finalUrl}`);
+        this.logger.log(`登录状态: ${isLoggedIn ? '✅ 已登录' : '❌ 未登录'}`);
+
+        // 如果已登录，直接返回
+        if (isLoggedIn) {
+          this.logger.log('╔═══════════════════════════════════════╗');
+          this.logger.log('║   ✅ 检测到已登录状态！              ║');
+          this.logger.log('║   无需重新登录，可以直接同步订单    ║');
+          this.logger.log('╚═══════════════════════════════════════╝');
+          await page.waitForTimeout(2000);
+          await page.close();
+          return true;
+        }
+
+        // 如果未登录，显示提示并等待
+        this.logger.log('╔═══════════════════════════════════════╗');
+        this.logger.log('║   请在浏览器中扫码登录（等待120秒）   ║');
+        this.logger.log('║   登录成功后，程序会自动继续...       ║');
+        this.logger.log('║   提示：请使用饿了么商家版App扫码    ║');
+        this.logger.log('╚═══════════════════════════════════════╝');
+
+        try {
+          // 等待登录成功
+          await page.waitForFunction(
+            () => {
+              const cookies = document.cookie;
+              const url = window.location.href;
+              // 检查登录Cookie
+              const hasLoginCookie = 
+                cookies.includes('USERID') ||
+                cookies.includes('SID') ||
+                cookies.includes('ELEME_KEY') ||
+                cookies.includes('ubt_ssid') ||
+                cookies.includes('track_id');
+              
+              console.log('检查登录状态:', { hasLoginCookie, url, cookieCount: cookies.split(';').length });
+              return hasLoginCookie;
+            },
+            { 
+              timeout: 120000, // 120秒
+              polling: 1000 // 每秒检查一次
+            }
+          );
+          
+          this.logger.log('✅ 检测到登录成功！');
+          await page.waitForTimeout(3000);
+        } catch (error: any) {
+          this.logger.error('❌ 登录超时（120秒），未检测到登录成功');
+          this.logger.log('提示：');
+          this.logger.log('  1. 请确保在浏览器中完成扫码登录');
+          this.logger.log('  2. 使用饿了么商家版App扫码');
+          this.logger.log('  3. 扫码后等待页面跳转完成');
+          await page.close();
+          return false;
+        }
+
+        // 验证登录状态
+        this.logger.log('正在验证登录状态...');
+        const loginSuccess = await this.checkLoginStatus(page);
+        
+        if (loginSuccess) {
+          this.logger.log('╔═══════════════════════════════════════╗');
+          this.logger.log('║   ✅ 登录验证成功！                  ║');
+          this.logger.log('║   登录状态已保存到持久化上下文      ║');
+          this.logger.log('║   下次同步将自动使用保存的登录状态  ║');
+          this.logger.log('╚═══════════════════════════════════════╝');
+          
+          // 获取并保存 Cookie 信息（用于调试）
+          const cookies = await this.context!.cookies();
+          this.logger.log(`已保存 ${cookies.length} 个 Cookie`);
+        } else {
+          this.logger.error('❌ 登录验证失败，未检测到有效的登录 Cookie');
+        }
+
+        this.logger.log('提示：浏览器窗口将在5秒后自动关闭...');
+        await page.waitForTimeout(5000);
+        await page.close();
+        return loginSuccess;
+      } catch (error: any) {
+        this.logger.error(`登录过程出错: ${error.message}`);
+        this.logger.error(`错误堆栈: ${error.stack}`);
+        if (page) {
+          await page.close();
+        }
+        throw error;
+      }
+    } catch (error: any) {
+      this.logger.error(`登录失败: ${error.message}`);
+      this.logger.error('请尝试以下解决方案：');
+      this.logger.error('  1. 检查网络连接');
+      this.logger.error('  2. 确保已安装 Playwright 浏览器: npx playwright install chromium');
+      this.logger.error('  3. 检查饿了么网站是否可访问');
+      this.logger.error('  4. 稍后重试');
+      return false;
     }
   }
 
@@ -163,47 +511,31 @@ export class ElemePlaywrightSyncService {
     limit: number = 20,
     configName: string = 'default',
   ): Promise<any> {
-    if (!this.browser) {
-      // 如果浏览器未初始化，默认使用无头模式
-      await this.initBrowser(true);
+    // 检查并初始化浏览器上下文
+    if (!this.context) {
+      this.logger.log('浏览器未初始化，正在启动...');
+      await this.initBrowser(true, true);
     }
 
     // 从配置中获取headers和Cookie
     const config = await this.getSyncConfig(configName);
     const configHeaders = config?.headers || {};
-    const cookieString = configHeaders.Cookie || configHeaders.cookie || '';
 
-    // 创建浏览器上下文
-    const context = await this.browser.newContext({
-      userAgent:
-        configHeaders['user-agent'] ||
-        configHeaders['User-Agent'] ||
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-      viewport: { width: 1920, height: 1080 },
-    });
-
-    // 从配置中设置Cookie（如果存在）
-    if (cookieString) {
-      await this.setCookiesFromConfig(context, cookieString);
-    } else {
-      this.logger.warn(`配置 ${configName} 中没有Cookie，可能需要手动登录`);
+    // 尝试创建新页面，如果失败说明上下文已关闭，需要重新初始化
+    let page;
+    try {
+      page = await this.context!.newPage();
+    } catch (error: any) {
+      this.logger.warn(`浏览器上下文已失效: ${error.message}`);
+      this.logger.log('正在重新初始化浏览器...');
+      this.context = null;
+      await this.initBrowser(true, true);
+      page = await this.context!.newPage();
     }
 
-    const page = await context.newPage();
-
     try {
-      // 如果配置中有Cookie，可以跳过登录步骤
-      // 否则访问商家后台等待登录
-      if (!cookieString) {
-        this.logger.log('配置中没有Cookie，访问商家后台等待登录...');
-        await page.goto('https://napos-order-pc.faas.ele.me/', {
-          waitUntil: 'networkidle',
-          timeout: 30000,
-        });
-        await page.waitForTimeout(2000);
-      } else {
-        this.logger.log('已从配置中加载Cookie，跳过登录步骤');
-      }
+      // 使用持久化上下文，登录状态已保存
+      this.logger.log('使用持久化上下文，登录状态已自动加载');
 
       // 生成请求参数
       const requestId = this.generateRequestId();
@@ -314,7 +646,7 @@ export class ElemePlaywrightSyncService {
         },
       );
 
-      await context.close();
+      await page.close();
 
       if (response.success) {
         // 检查是否被拦截
@@ -332,7 +664,7 @@ export class ElemePlaywrightSyncService {
         throw new Error(`请求失败: ${response.error}`);
       }
     } catch (error: any) {
-      await context.close();
+      await page.close();
       this.logger.error(`获取订单数据失败: ${error.message}`);
       throw error;
     }
@@ -467,7 +799,7 @@ export class ElemePlaywrightSyncService {
     }
 
     let savedCount = 0;
-    let skippedCount = 0;
+    const skippedCount = 0;
     let errorCount = 0;
 
     for (const order of orders) {

@@ -20,6 +20,7 @@ import { UnifiedOrderModule } from './unified-order/unified-order.module';
 import { UserModule } from './user/user.module';
 import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
+import { PlaywrightModule } from './playwright/playwright.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
     JdSyncModule,
     ElemeSyncModule,
     UnifiedOrderModule, // 统一订单模块
+    PlaywrightModule, // Playwright自动化模块
     UserModule,
     AuthModule,
   ],
