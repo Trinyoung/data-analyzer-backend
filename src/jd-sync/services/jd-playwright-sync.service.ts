@@ -17,6 +17,8 @@ export class JdPlaywrightSyncService {
   private readonly logger = new Logger(JdPlaywrightSyncService.name);
   private browser: Browser | null = null;
   private context: BrowserContext | null = null;
+  private isSendingCode = false; // 添加锁，防止并发发送验证码
+  private isLoggingIn = false; // 添加锁，防止并发登录
 
   constructor(
     @InjectModel(JdOrder.name)
@@ -110,6 +112,15 @@ export class JdPlaywrightSyncService {
    * 登录京东到家（京东秒送）商家后台
    */
   async login(): Promise<boolean> {
+    // 并发锁：防止多个登录请求同时执行
+    if (this.isLoggingIn) {
+      this.logger.warn('登录操作正在进行中，请稍候...');
+      return false;
+    }
+
+    this.isLoggingIn = true;
+    let page: Page | null = null;
+
     try {
       this.logger.log('');
       this.logger.log('╔════════════════════════════════════════════════════════╗');
@@ -119,90 +130,37 @@ export class JdPlaywrightSyncService {
       this.logger.log('');
       
       if (!this.context) {
-        this.logger.log('⏳ 正在启动浏览器（有界面模式）...');
-        this.logger.log('💡 提示：浏览器窗口即将自动弹出，请注意查看任务栏！');
-        await this.initBrowser(false); // false = 显示浏览器界面
-        this.logger.log('✅ 浏览器已启动');
-      } else {
-        this.logger.log('✅ 使用已有的浏览器上下文');
+        // 使用 headless 模式，不弹出窗口
+        await this.initBrowser(true);
+        this.logger.log('✅ 浏览器已启动（headless模式）');
       }
 
-      this.logger.log('⏳ 正在打开新的浏览器标签页...');
-      const page = await this.context!.newPage();
-      
-      this.logger.log('');
-      this.logger.log('╔════════════════════════════════════════════════════════╗');
-      this.logger.log('║  📱 请查看自动弹出的浏览器窗口！                      ║');
-      this.logger.log('║  💡 如果没有看到，请检查任务栏中的Chrome图标         ║');
-      this.logger.log('╚════════════════════════════════════════════════════════╝');
-      this.logger.log('');
+      // 检查上下文是否有效
+      try {
+        page = await this.context!.newPage();
+      } catch (error: any) {
+        this.logger.warn(`浏览器上下文已失效: ${error.message}，正在重新初始化...`);
+        this.context = null;
+        await this.initBrowser(true);
+        page = await this.context!.newPage();
+      }
 
-      this.logger.log('⏳ 正在访问京东到家商家端...');
-      // 京东到家（京东秒送）商家端登录地址
-      await page.goto('https://store.jddj.com/base/login?appCode=lsp-store&backUrl=https%3A%2F%2Fstore.jddj.com%2F', {
+      this.logger.log('⏳ 正在访问京东到家登录页面...');
+      
+      const loginUrl = 'https://store.jddj.com/base/login?appCode=lsp-store&backUrl=https%3A%2F%2Fstore.jddj.com%2F';
+      
+      // 清除Cookie和存储（在导航前清除，避免重复导航）
+      await this.context!.clearCookies();
+      
+      // 强制访问登录页面
+      await page.goto(loginUrl, {
         waitUntil: 'domcontentloaded',
         timeout: 30000,
       });
 
-      // 等待页面完全加载
-      this.logger.log('⏳ 等待页面加载完成...');
-      await page.waitForTimeout(3000);
+      await page.waitForTimeout(2000);
 
-      // 检查登录状态
-      const isLoggedIn = await this.checkLoginStatus(page);
-      const currentUrl = page.url();
-      
-      this.logger.log(`📍 当前URL: ${currentUrl}`);
-      this.logger.log(`🔐 登录状态: ${isLoggedIn ? '已登录 ✅' : '未登录 ⚠️'}`);
-
-      // 如果已登录，直接返回
-      if (isLoggedIn && !currentUrl.includes('/login')) {
-        this.logger.log('');
-        this.logger.log('╔════════════════════════════════════════════════════════╗');
-        this.logger.log('║  ✅ 检测到已登录状态，无需重新登录！                 ║');
-        this.logger.log('║  💡 浏览器窗口将在3秒后自动关闭                      ║');
-        this.logger.log('╚════════════════════════════════════════════════════════╝');
-        this.logger.log('');
-        await page.waitForTimeout(3000);
-        await page.close();
-        return true;
-      }
-
-      // 如果未登录，显示详细提示
-      this.logger.log('');
-      this.logger.log('╔════════════════════════════════════════════════════════╗');
-      this.logger.log('║             📱 请在浏览器窗口中扫码登录                ║');
-      this.logger.log('╠════════════════════════════════════════════════════════╣');
-      this.logger.log('║                                                        ║');
-      this.logger.log('║  步骤：                                                ║');
-      this.logger.log('║  1️⃣  查看自动弹出的浏览器窗口（Chrome）              ║');
-      this.logger.log('║     💡 如果没看到，请检查任务栏是否有新的Chrome图标   ║');
-      this.logger.log('║                                                        ║');
-      this.logger.log('║  2️⃣  在浏览器中找到京东登录二维码                    ║');
-      this.logger.log('║                                                        ║');
-      this.logger.log('║  3️⃣  使用京东APP扫描二维码                           ║');
-      this.logger.log('║                                                        ║');
-      this.logger.log('║  4️⃣  扫码成功后，程序会自动继续                      ║');
-      this.logger.log('║     （不要手动关闭浏览器窗口）                        ║');
-      this.logger.log('║                                                        ║');
-      this.logger.log('║  ⏱️  等待时间：120秒（2分钟）                         ║');
-      this.logger.log('║  ⚠️  注意：强烈建议使用扫码登录，不要用密码登录       ║');
-      this.logger.log('║                                                        ║');
-      this.logger.log('╚════════════════════════════════════════════════════════╝');
-      this.logger.log('');
-
-      // 如果是登录页，等待二维码加载
-      if (currentUrl.includes('/login') || currentUrl.includes('sso')) {
-        this.logger.log('⏳ 等待二维码加载...');
-        try {
-          await page.waitForSelector('img[src*="qrcode"], canvas, .qrcode-img, iframe', {
-            timeout: 10000,
-          });
-          this.logger.log('✅ 二维码已加载，请扫码登录');
-        } catch (e) {
-          this.logger.warn('⚠️ 未检测到二维码元素，但仍可尝试登录');
-        }
-      }
+      this.logger.log(`📍 当前URL: ${page.url()}`);
 
       try {
         // 等待登录成功
@@ -284,7 +242,13 @@ export class JdPlaywrightSyncService {
 
       this.logger.log('⏳ 浏览器窗口将在5秒后自动关闭...');
       await page.waitForTimeout(5000);
-      await page.close();
+      if (page) {
+        try {
+          await page.close();
+        } catch (e) {
+          // 忽略关闭错误
+        }
+      }
       return loginSuccess;
     } catch (error: any) {
       this.logger.error('');
@@ -301,6 +265,353 @@ export class JdPlaywrightSyncService {
       this.logger.log(`   - 错误堆栈: ${error.stack?.substring(0, 200)}...`);
       this.logger.log('');
       
+      if (page) {
+        try {
+          await page.close();
+        } catch (e) {
+          // 忽略关闭错误
+        }
+      }
+      return false;
+    } finally {
+      // 释放并发锁
+      this.isLoggingIn = false;
+    }
+  }
+
+  /**
+   * 发送验证码
+   * @param mobile 手机号
+   */
+  async sendVerificationCode(mobile: string): Promise<boolean> {
+    // 并发锁：防止多个发送验证码请求同时执行
+    if (this.isSendingCode) {
+      this.logger.warn('验证码发送操作正在进行中，请稍候...');
+      return false;
+    }
+
+    this.isSendingCode = true;
+    let page: Page | null = null;
+
+    try {
+      if (!this.context) {
+        // 使用 headless 模式，不弹出窗口
+        await this.initBrowser(true);
+      }
+
+      // 检查上下文是否有效
+      try {
+        page = await this.context!.newPage();
+      } catch (error: any) {
+        this.logger.warn(`浏览器上下文已失效: ${error.message}，正在重新初始化...`);
+        this.context = null;
+        await this.initBrowser(true);
+        page = await this.context!.newPage();
+      }
+
+      this.logger.log(`正在为手机号 ${mobile} 发送验证码...`);
+
+      const loginUrl = 'https://store.jddj.com/base/login?appCode=lsp-store&backUrl=https%3A%2F%2Fstore.jddj.com%2F';
+      
+      // 清除Cookie和存储（在导航前清除，避免重复导航）
+      await this.context!.clearCookies();
+      
+      // 强制访问登录页面
+      await page.goto(loginUrl, {
+        waitUntil: 'domcontentloaded',
+        timeout: 30000,
+      });
+
+      await page.waitForTimeout(2000);
+
+      // 查找并点击"短信登录"或"验证码登录"选项
+      try {
+        const smsLoginSelectors = [
+          'text=短信登录',
+          'text=验证码登录',
+          'text=手机验证码登录',
+          'button:has-text("短信")',
+          'a:has-text("短信")',
+        ];
+
+        for (const selector of smsLoginSelectors) {
+          try {
+            const element = await page.$(selector);
+            if (element && await element.isVisible()) {
+              await element.click();
+              this.logger.log('✅ 已切换到短信登录模式');
+              await page.waitForTimeout(1000);
+              break;
+            }
+          } catch (e) {
+            // 继续
+          }
+        }
+      } catch (error: any) {
+        this.logger.warn(`切换登录方式失败: ${error.message}`);
+      }
+
+      // 填写手机号
+      const phoneSelectors = [
+        'input[placeholder*="手机号"]',
+        'input[placeholder*="手机"]',
+        'input[type="tel"]',
+        'input[name*="phone"]',
+        'input[name*="mobile"]',
+      ];
+
+      let phoneFilled = false;
+      for (const selector of phoneSelectors) {
+        try {
+          const phoneInput = await page.$(selector);
+          if (phoneInput && await phoneInput.isVisible()) {
+            await phoneInput.fill('');
+            await phoneInput.fill(mobile);
+            this.logger.log(`✅ 已填写手机号: ${mobile}`);
+            phoneFilled = true;
+            await page.waitForTimeout(500);
+            break;
+          }
+        } catch (e) {
+          // 继续
+        }
+      }
+
+      if (!phoneFilled) {
+        this.logger.error('❌ 未找到手机号输入框');
+        await page.close();
+        return false;
+      }
+
+      // 点击"获取验证码"按钮
+      const codeButtonSelectors = [
+        'button:has-text("获取验证码")',
+        'button:has-text("发送验证码")',
+        'button:has-text("获取")',
+        '[class*="send-code"]',
+        '[class*="get-code"]',
+      ];
+
+      let codeSent = false;
+      for (const selector of codeButtonSelectors) {
+        try {
+          const codeButton = await page.$(selector);
+          if (codeButton && await codeButton.isVisible() && !(await codeButton.isDisabled())) {
+            await codeButton.click();
+            this.logger.log('✅ 已点击获取验证码按钮');
+            codeSent = true;
+            await page.waitForTimeout(2000);
+            break;
+          }
+        } catch (e) {
+          // 继续
+        }
+      }
+
+      if (!codeSent) {
+        this.logger.error('❌ 未找到获取验证码按钮');
+        await page.close();
+        return false;
+      }
+
+      this.logger.log('✅ 验证码发送成功，请查收短信');
+      // 不关闭页面，让用户可以看到验证码输入框
+      return true;
+    } catch (error: any) {
+      this.logger.error(`发送验证码失败: ${error.message}`);
+      try {
+        await page.close();
+      } catch (e) {
+        // 忽略
+      }
+      return false;
+    }
+  }
+
+  /**
+   * 使用短信验证码登录
+   * @param mobile 手机号
+   * @param code 验证码
+   */
+  async loginWithSMS(mobile: string, code: string): Promise<boolean> {
+    if (!this.context) {
+      // 使用 headless 模式，不弹出窗口
+      await this.initBrowser(true);
+    }
+
+    const page = await this.context!.newPage();
+
+    try {
+      this.logger.log(`正在使用验证码登录，手机号: ${mobile}`);
+
+      // 强制访问登录页面
+      await page.goto(
+        'https://store.jddj.com/base/login?appCode=lsp-store&backUrl=https%3A%2F%2Fstore.jddj.com%2F',
+        {
+          waitUntil: 'domcontentloaded',
+          timeout: 30000,
+        },
+      );
+
+      // 清除Cookie，确保在登录页
+      await this.context!.clearCookies();
+      await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+      await page.waitForTimeout(2000);
+
+      // 切换到短信登录（如果需要）
+      try {
+        const smsLoginSelectors = [
+          'text=短信登录',
+          'text=验证码登录',
+          'button:has-text("短信")',
+        ];
+
+        for (const selector of smsLoginSelectors) {
+          try {
+            const element = await page.$(selector);
+            if (element && await element.isVisible()) {
+              await element.click();
+              await page.waitForTimeout(1000);
+              break;
+            }
+          } catch (e) {
+            // 继续
+          }
+        }
+      } catch (error) {
+        // 忽略
+      }
+
+      // 填写手机号
+      const phoneSelectors = [
+        'input[placeholder*="手机号"]',
+        'input[type="tel"]',
+        'input[name*="phone"]',
+      ];
+
+      for (const selector of phoneSelectors) {
+        try {
+          const phoneInput = await page.$(selector);
+          if (phoneInput && await phoneInput.isVisible()) {
+            await phoneInput.fill('');
+            await phoneInput.fill(mobile);
+            await page.waitForTimeout(500);
+            break;
+          }
+        } catch (e) {
+          // 继续
+        }
+      }
+
+      // 填写验证码
+      const codeSelectors = [
+        'input[placeholder*="验证码"]',
+        'input[placeholder*="验证"]',
+        'input[name*="code"]',
+        'input[name*="verify"]',
+      ];
+
+      let codeFilled = false;
+      for (const selector of codeSelectors) {
+        try {
+          const codeInput = await page.$(selector);
+          if (codeInput && await codeInput.isVisible()) {
+            await codeInput.fill(code);
+            this.logger.log('✅ 已填写验证码');
+            codeFilled = true;
+            await page.waitForTimeout(500);
+            break;
+          }
+        } catch (e) {
+          // 继续
+        }
+      }
+
+      if (!codeFilled) {
+        this.logger.error('❌ 未找到验证码输入框');
+        await page.close();
+        return false;
+      }
+
+      // 点击登录按钮
+      const loginButtonSelectors = [
+        'button:has-text("登录")',
+        'button[type="submit"]',
+        'button:has-text("立即登录")',
+      ];
+
+      let loginClicked = false;
+      for (const selector of loginButtonSelectors) {
+        try {
+          const loginButton = await page.$(selector);
+          if (loginButton && await loginButton.isVisible() && !(await loginButton.isDisabled())) {
+            await loginButton.click();
+            this.logger.log('✅ 已点击登录按钮');
+            loginClicked = true;
+            break;
+          }
+        } catch (e) {
+          // 继续
+        }
+      }
+
+      if (!loginClicked) {
+        this.logger.error('❌ 未找到登录按钮');
+        await page.close();
+        return false;
+      }
+
+      // 等待登录完成
+      try {
+        await page.waitForFunction(
+          () => {
+            const cookies = document.cookie;
+            const url = window.location.href;
+            const hasLoginCookie =
+              cookies.includes('TrackID') ||
+              cookies.includes('pin') ||
+              cookies.includes('thor') ||
+              cookies.includes('jddj_token') ||
+              cookies.includes('sessionId');
+            const notInLoginPage =
+              !url.includes('/login') &&
+              !url.includes('sso') &&
+              url.includes('store.jddj.com');
+            return hasLoginCookie && notInLoginPage;
+          },
+          {
+            timeout: 30000,
+            polling: 1000,
+          },
+        );
+
+        this.logger.log('✅ 检测到登录成功！');
+        await page.waitForTimeout(2000);
+      } catch (error: any) {
+        this.logger.error('❌ 登录超时或失败');
+        await page.close();
+        return false;
+      }
+
+      // 最终验证登录状态
+      const loginSuccess = await this.checkLoginStatus(page);
+      if (loginSuccess) {
+        this.logger.log('✅ 验证码登录成功！');
+      } else {
+        this.logger.error('❌ 登录验证失败');
+      }
+
+      await page.waitForTimeout(2000);
+      await page.close();
+
+      return loginSuccess;
+    } catch (error: any) {
+      this.logger.error(`验证码登录失败: ${error.message}`);
+      try {
+        await page.close();
+      } catch (e) {
+        // 忽略
+      }
       return false;
     }
   }

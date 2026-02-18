@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Body, Query, Param } from '@nestjs/common';
+import { Controller, Post, Get, Body, Param } from '@nestjs/common';
 import { MeituanPlaywrightSyncService } from '../meituan-sync/services/meituan-playwright-sync.service';
 import { ElemePlaywrightSyncService } from '../eleme-sync/services/eleme-playwright-sync.service';
 import { JdPlaywrightSyncService } from '../jd-sync/services/jd-playwright-sync.service';
@@ -15,7 +15,7 @@ export class PlaywrightController {
     private elemeSync: ElemePlaywrightSyncService,
     private jdSync: JdPlaywrightSyncService,
     private configService: PlaywrightConfigService,
-  ) { }
+  ) {}
 
   /**
    * 获取所有平台状态总览
@@ -46,9 +46,85 @@ export class PlaywrightController {
   }
 
   /**
+   * 发送验证码
+   * POST /playwright/send-code
+   * Body: { platform: 'meituan' | 'eleme' | 'jd', mobile: string }
+   */
+  @Post('send-code')
+  async sendCode(
+    @Body()
+    body: {
+      platform: string;
+      mobile: string;
+    },
+  ) {
+    const { platform, mobile } = body;
+
+    // 验证手机号格式
+    if (!/^1[3-9]\d{9}$/.test(mobile)) {
+      return {
+        success: false,
+        message: '手机号格式不正确',
+        platform,
+      };
+    }
+
+    try {
+      let success = false;
+      let message = '';
+
+      switch (platform) {
+        case 'meituan':
+          success = await this.meituanSync.sendVerificationCode(mobile);
+          message = success ? '验证码已发送' : '发送验证码失败';
+          break;
+
+        case 'eleme':
+          success = await this.elemeSync.sendVerificationCode(mobile);
+          message = success ? '验证码已发送' : '发送验证码失败';
+          break;
+
+        case 'jd':
+          success = await this.jdSync.sendVerificationCode(mobile);
+          message = success ? '验证码已发送' : '发送验证码失败';
+          break;
+
+        default:
+          return {
+            success: false,
+            message: `不支持的平台: ${platform}`,
+            platform,
+          };
+      }
+
+      return {
+        success,
+        message,
+        platform,
+        mobile,
+        timestamp: new Date().toISOString(),
+      };
+    } catch (error: any) {
+      return {
+        success: false,
+        message: `发送验证码失败: ${error.message}`,
+        platform,
+        mobile,
+      };
+    }
+  }
+
+  /**
    * 登录指定平台
    * POST /playwright/login
-   * Body: { platform: 'meituan' | 'eleme' | 'jd', username?: string, password?: string }
+   * Body: {
+   *   platform: 'meituan' | 'eleme' | 'jd',
+   *   username?: string,
+   *   password?: string,
+   *   mobile?: string,
+   *   code?: string,
+   *   loginType?: 'qrcode' | 'password' | 'sms'
+   * }
    */
   @Post('login')
   async login(
@@ -57,9 +133,12 @@ export class PlaywrightController {
       platform: string;
       username?: string;
       password?: string;
+      mobile?: string;
+      code?: string;
+      loginType?: 'qrcode' | 'password' | 'sms';
     },
   ) {
-    const { platform, username, password } = body;
+    const { platform, username, password, mobile, code, loginType } = body;
 
     let success = false;
     let message = '';
@@ -67,18 +146,47 @@ export class PlaywrightController {
     try {
       switch (platform) {
         case 'meituan':
-          success = await this.meituanSync.login(username, password);
-          message = success ? '美团登录成功' : '美团登录失败';
+          if (loginType === 'sms' && mobile && code) {
+            // 短信验证码登录
+            success = await this.meituanSync.loginWithSMS(mobile, code);
+            message = success ? '美团登录成功' : '美团登录失败';
+          } else if (username && password) {
+            // 账号密码登录
+            success = await this.meituanSync.login(username, password);
+            message = success ? '美团登录成功' : '美团登录失败';
+          } else {
+            // 扫码登录（默认）
+            success = await this.meituanSync.login();
+            message = success ? '美团登录成功' : '美团登录失败';
+          }
           break;
 
         case 'eleme':
-          success = await this.elemeSync.login();
-          message = success ? '饿了么登录成功' : '饿了么登录失败';
+          if (loginType === 'sms' && mobile && code) {
+            // 短信验证码登录
+            success = await this.elemeSync.loginWithSMS(mobile, code);
+            message = success ? '饿了么登录成功' : '饿了么登录失败';
+          } else if (username && password) {
+            // 账号密码登录
+            success = await this.elemeSync.login(username, password);
+            message = success ? '饿了么登录成功' : '饿了么登录失败';
+          } else {
+            // 扫码登录（默认）
+            success = await this.elemeSync.login();
+            message = success ? '饿了么登录成功' : '饿了么登录失败';
+          }
           break;
 
         case 'jd':
-          success = await this.jdSync.login();
-          message = success ? '京东登录成功' : '京东登录失败';
+          if (loginType === 'sms' && mobile && code) {
+            // 短信验证码登录
+            success = await this.jdSync.loginWithSMS(mobile, code);
+            message = success ? '京东登录成功' : '京东登录失败';
+          } else {
+            // 扫码登录（默认）
+            success = await this.jdSync.login();
+            message = success ? '京东登录成功' : '京东登录失败';
+          }
           break;
 
         default:
@@ -97,6 +205,7 @@ export class PlaywrightController {
         success,
         message,
         platform,
+        loginType: loginType || 'qrcode',
         timestamp: new Date().toISOString(),
       };
     } catch (error: any) {

@@ -126,8 +126,29 @@ export class StoreService {
       }
     }
 
+    // 构建更新对象：去掉 _id，platformCodes 用 $set 点号形式逐项更新，确保 jd 等字段不丢失
+    const updatePayload: Record<string, any> = { ...updateStoreDto };
+    delete updatePayload._id;
+
+    if (updatePayload.platformCodes && typeof updatePayload.platformCodes === 'object') {
+      const pc = updatePayload.platformCodes;
+      const $set: Record<string, any> = { ...updatePayload };
+      delete $set.platformCodes;
+      if ('meituan' in pc) $set['platformCodes.meituan'] = pc.meituan;
+      if ('eleme' in pc) $set['platformCodes.eleme'] = pc.eleme;
+      if ('jd' in pc) $set['platformCodes.jd'] = pc.jd;
+      if ('offline' in pc) $set['platformCodes.offline'] = pc.offline;
+      const store = await this.storeModel
+        .findByIdAndUpdate(id, { $set }, { new: true })
+        .exec();
+      if (!store) {
+        throw new NotFoundException(`门店 ID ${id} 不存在`);
+      }
+      return store;
+    }
+
     const store = await this.storeModel
-      .findByIdAndUpdate(id, updateStoreDto, { new: true })
+      .findByIdAndUpdate(id, updatePayload, { new: true })
       .exec();
     if (!store) {
       throw new NotFoundException(`门店 ID ${id} 不存在`);

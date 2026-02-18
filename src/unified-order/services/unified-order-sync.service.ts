@@ -361,6 +361,23 @@ export class UnifiedOrderSyncService {
   }
 
   /**
+   * 上传已格式好的统一订单列表（前端完成格式化后上传，避免大 payload）
+   * @param orders 已为统一格式的订单数组（Partial<UnifiedOrder>[]）
+   * @returns 保存结果统计
+   */
+  async uploadUnifiedOrderList(
+    orders: Partial<UnifiedOrder>[],
+  ): Promise<{ total: number; saved: number; updated: number; failed: number; errors: string[] }> {
+    if (!Array.isArray(orders) || orders.length === 0) {
+      this.logger.log('上传订单列表为空，跳过');
+      return { total: 0, saved: 0, updated: 0, failed: 0, errors: [] };
+    }
+
+    this.logger.log(`上传统一订单列表 - 数量: ${orders.length} 条`);
+    return this.saveBatchUnifiedOrders(orders);
+  }
+
+  /**
    * 查询统一订单
    * @param query 查询条件
    * @returns 订单列表

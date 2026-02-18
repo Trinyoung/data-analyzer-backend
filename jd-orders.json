@@ -1,0 +1,387 @@
+{
+  "basicVo": {
+    "orderId": "3397455016269878",
+    "jdOrderId": "3397455016269878",
+    "orderNo": "13",
+    "expectTimeVo": {
+      "expectPrefix": "",
+      "dayTag": "",
+      "expectTimeFmt": "02-02 21:21",
+      "expectSuffix": "前送达",
+      "showPop": true
+    },
+    "orderStatusText": "用户已收餐",
+    "orderStatus": 90000,
+    "stationNo": "15863649",
+    "orgCode": "475060"
+  },
+  "userVo": {
+    "userName": "清*",
+    "usetTagTextList": [],
+    "prompt": "为保证服务体验，您在拨打或者接听隐私号电话时，可能会被录音",
+    "attributeVo": [
+      {
+        "title": "隐私号码",
+        "type": 1,
+        "encrypted": 1,
+        "value": ""
+      },
+      {
+        "title": "备用号码",
+        "type": 2,
+        "encrypted": 1,
+        "value": ""
+      },
+      {
+        "title": "顾客电话",
+        "type": 3,
+        "encrypted": 0,
+        "value": "手机尾号5631"
+      },
+      {
+        "title": "顾客地址",
+        "type": 5,
+        "encrypted": 1,
+        "value": ""
+      }
+    ],
+    "lastDigit": "手机尾号5631",
+    "distance": "距离3.40km",
+    "appPhoneIcon": "https://img10.360buyimg.com/imagetools/jfs/t1/282239/14/4006/2196/67d7c1eeF9385db14/42671dfface4dfd5.png",
+    "appPhone": "17388873431,7917",
+    "appAddress": "江苏苏州市昆山市巴城镇正仪君子亭东路460号嘉馨花园西区21栋502",
+    "appIconVo": {
+      "userName": "清*",
+      "orderNo": "13",
+      "prompt": "为保证服务体验，您在拨打或者接听隐私号电话时，可能会被录音",
+      "attributeVoList": [
+        {
+          "name": "隐私号码",
+          "title": "拨打电话，*隐私号码，点击热区，可唤起电话拨打",
+          "value": "17388873431",
+          "btn": "发短信",
+          "text": "#7917#"
+        },
+        {
+          "name": "备用号码",
+          "title": "拨打电话，备用号，*隐私号码，点击热区，可唤起电话拨打",
+          "value": "",
+          "btn": "发短信",
+          "text": "#9690#"
+        }
+      ]
+    }
+  },
+  "deliveryVo": {
+    "title": "骑手已送达",
+    "deliverManName": "张百战",
+    "appPhoneIcon": "https://img10.360buyimg.com/imagetools/jfs/t1/282239/14/4006/2196/67d7c1eeF9385db14/42671dfface4dfd5.png",
+    "deliverManPhone": "16605675298",
+    "deliverTag": "达达专送",
+    "deliverTagColor": "#FF0400",
+    "deliverList": [
+      {
+        "time": "02-02 21:06",
+        "desc": "骑手已送达"
+      },
+      {
+        "time": "02-02 20:41",
+        "desc": "骑手已取餐"
+      },
+      {
+        "time": "02-02 20:41",
+        "desc": "骑手已到店"
+      },
+      {
+        "time": "02-02 20:34",
+        "desc": "骑手已接单"
+      },
+      {
+        "time": "02-02 20:29",
+        "desc": "商家已接单"
+      }
+    ],
+    "topButtonList": [
+      {
+        "code": 118,
+        "text": "查看地图",
+        "disable": false,
+        "uri": "https://store-hub.jddj.com/seller/order/map/track?orderId=3397455016269878&platform=app",
+        "iconUrl": "https://pdj-taishan-oss.s3.cn-north-1.jdcloud-oss.com/hourlyjingming/cater/icon_lbs.png"
+      },
+      {
+        "code": 116,
+        "text": "评价骑手",
+        "disable": false,
+        "uri": "openapp.jingming://virtual?params={\"category\":\"jump\",\"des\":\"jdreactcommon\",\"modulename\":\"JDReactJMStoreManagement\",\"appname\":\"JDReactJMStoreManagement\",\"param\":{\"screen\":\"EvaluateRider\",\"args\":{\"stationNo\": \"15863649\",\"orderId\":\"3397455016269878\"}},\"needLogin\":true}",
+        "iconUrl": "https://pdj-taishan-oss.s3.cn-north-1.jdcloud-oss.com/order/rider/ic_rider_un_comment.png",
+        "cornerText": "待评价"
+      }
+    ],
+    "deliveryCarrierNo": "9966"
+  },
+  "feeVo": {
+    "discountedPrice": "¥15.15",
+    "feeDetailVoList": [
+      {
+        "name": "佣金",
+        "totalCount": {
+          "text": "-¥1.00"
+        },
+        "totalCountBubble": {
+          "title": "佣金",
+          "type": 3,
+          "needQuery": false,
+          "desc": "包括信息展示、交易结算、经营分析、客服咨询、系统维护等费用",
+          "bubbleDetailVoList": [
+            {
+              "detailText": "预估佣金",
+              "detailPrice": "¥1.00"
+            }
+          ],
+          "belowVoList": [
+            {
+              "detailText": "合计",
+              "detailTextFontSize": "16",
+              "detailPrice": "¥1.00"
+            }
+          ]
+        }
+      },
+      {
+        "name": "配送服务费",
+        "totalCount": {
+          "text": "-¥3.50"
+        },
+        "totalCountBubble": {
+          "title": "配送服务费",
+          "type": 4,
+          "needQuery": false,
+          "desc": "包括配送服务、骑手管理、配送客服咨询、配送系统建设及维护等费用（配送服务费受距离、时段等多因素影响，可能出现较大波动）",
+          "bubbleDetailVoList": [
+            {
+              "detailText": "基础配送费",
+              "detailPrice": "¥3.00"
+            },
+            {
+              "detailText": "距离收费",
+              "detailPrice": "¥0.20"
+            },
+            {
+              "detailText": "时段收费",
+              "detailPrice": "¥0.30"
+            }
+          ],
+          "belowVoList": [
+            {
+              "detailText": "合计",
+              "detailTextFontSize": "16",
+              "detailPrice": "¥3.50",
+              "descList": [
+                {
+                  "text": "计算公式：配送服务费=基础配送费+距离收费+价格收费+时段收费-配送服务费减免"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "estimatedAmount": "¥10.65",
+    "estimatedIncome": "预计收入=商品优惠后金额-佣金及配送服务费",
+    "actualPaymentBubble": {
+      "title": "顾客实际支付",
+      "type": 2,
+      "needQuery": true
+    }
+  },
+  "mealVo": {
+    "title": "已上报出餐完成，出餐用时 00:08:33",
+    "orderNum": "13",
+    "tabType": 1
+  },
+  "productVo": {
+    "skuVoList": [
+      {
+        "name": "海带丝 40g",
+        "price": {
+          "text": "¥3.50"
+        },
+        "count": {
+          "text": "x1"
+        },
+        "totalCount": {
+          "text": "¥3.50"
+        }
+      },
+      {
+        "name": "云丝 40g",
+        "price": {
+          "text": "¥3.50"
+        },
+        "count": {
+          "text": "x1"
+        },
+        "totalCount": {
+          "text": "¥3.50"
+        }
+      },
+      {
+        "name": "素毛肚 40g",
+        "price": {
+          "text": "¥3.50"
+        },
+        "count": {
+          "text": "x1"
+        },
+        "totalCount": {
+          "text": "¥3.50"
+        }
+      },
+      {
+        "name": "【米饭 米饭 米饭】 1碗",
+        "price": {
+          "text": "¥3.00"
+        },
+        "count": {
+          "text": "x1"
+        },
+        "totalCount": {
+          "text": "¥3.00"
+        }
+      },
+      {
+        "name": "素 海 蜇 丝 40g",
+        "price": {
+          "text": "¥3.50"
+        },
+        "count": {
+          "text": "x1"
+        },
+        "totalCount": {
+          "text": "¥3.50"
+        }
+      },
+      {
+        "name": "【馒头 馒头 馒头】 1个",
+        "price": {
+          "text": "¥2.00"
+        },
+        "count": {
+          "text": "x1"
+        },
+        "totalCount": {
+          "text": "¥2.00"
+        }
+      },
+      {
+        "name": "鸭胗带 40g",
+        "price": {
+          "text": "¥9.50"
+        },
+        "count": {
+          "text": "x1"
+        },
+        "totalCount": {
+          "text": "¥9.50"
+        }
+      },
+      {
+        "name": "口味必选哦（单点商品6样起拌哦～不含收藏商品） 口味",
+        "price": {
+          "text": "¥0.00"
+        },
+        "count": {
+          "text": "x1"
+        },
+        "totalCount": {
+          "text": "¥0.00"
+        },
+        "skuCostumeProperty": "[麻度]:中麻;[辣度]:特辣;[香菜]:香菜;[蒜末]:蒜末;"
+      },
+      {
+        "name": "腐竹 40g",
+        "price": {
+          "text": "¥3.50"
+        },
+        "count": {
+          "text": "x2",
+          "color": "#FF0400"
+        },
+        "totalCount": {
+          "text": "¥7.00"
+        }
+      },
+      {
+        "name": "豆腐皮 40g",
+        "price": {
+          "text": "¥3.50"
+        },
+        "count": {
+          "text": "x1"
+        },
+        "totalCount": {
+          "text": "¥3.50"
+        }
+      }
+    ],
+    "skuFeeVoList": [
+      {
+        "name": "打包费",
+        "nameAfterBubble": {
+          "title": "本单打包费为按商品收取",
+          "needQuery": false
+        },
+        "totalCount": {
+          "text": "¥1.60"
+        }
+      },
+      {
+        "name": "商家对顾客的活动补贴",
+        "totalCount": {
+          "text": "-¥25.45"
+        },
+        "totalCountBubble": {
+          "title": "商家对顾客的活动补贴",
+          "type": 1,
+          "needQuery": true
+        }
+      }
+    ]
+  },
+  "statisticsVo": {
+    "userRemark": "【JD3397455016269878】",
+    "productStatistics": "10种商品，共11件",
+    "amountStatistics": "预计收入¥10.65",
+    "amount": "¥10.65",
+    "amountDesc": "预计收入",
+    "tablewareCount": "商家按餐量提供",
+    "tablewareCountApp": "餐具数量：商家按餐量提供"
+  },
+  "overviewVo": {
+    "orderDescList": [
+      "所属门店：苏州市 渝拌川重庆凉拌菜（湖滨花园店）",
+      "02-02 20:29下单",
+      "订单编号：3397455016269878"
+    ],
+    "copyInfo": "02-02  #13号单#  渝拌川重庆凉拌菜（湖滨花园店）  为保护顾客隐私，电话及地址已隐藏  海带丝 40gx1+云丝 40gx1+素毛肚 40gx1+【米饭 米饭 米饭】 1碗x1+素 海 蜇 丝 40gx1+【馒头 馒头 馒头】 1个x1+鸭胗带 40gx1+口味必选哦（单点商品6样起拌哦～不含收藏商品） 口味x1+腐竹 40gx2+豆腐皮 40gx1  合计：35.50元  备注：【JD3397455016269878】  (已付款)  在线支付订单",
+    "smartIcon": "https://img13.360buyimg.com/imagetools/jfs/t1/271268/26/20562/1422/67ff50feFc07d2a46/6206d16e2cf4255e.png"
+  },
+  "buttonList": [
+    {
+      "code": 10,
+      "text": "退款",
+      "disable": false
+    },
+    {
+      "code": 4,
+      "text": "打印订单",
+      "disable": false
+    },
+    {
+      "code": 201,
+      "text": "复制订单",
+      "disable": false
+    }
+  ]
+}

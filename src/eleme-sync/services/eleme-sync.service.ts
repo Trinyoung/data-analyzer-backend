@@ -630,6 +630,18 @@ export class ElemeSyncService {
   }
 
   /**
+   * 保证返回有效的 Date，避免 Mongoose orderDate Cast 报错
+   */
+  private toValidOrderDate(value: any, syncDateStr: string): Date {
+    if (value instanceof Date && !Number.isNaN(value.getTime())) {
+      return value;
+    }
+    const s = String(syncDateStr || '').trim().slice(0, 10);
+    const d = new Date(s + 'T12:00:00.000Z');
+    return Number.isNaN(d.getTime()) ? new Date() : d;
+  }
+
+  /**
    * 保存订单数据到数据库
    * 处理饿了么订单列表数据
    */
@@ -672,8 +684,8 @@ export class ElemeSyncService {
         // activeTime 是饿了么订单的激活时间，即下单时间
         // 饿了么时间格式："2026-01-12T19:54:47"（北京时间，无时区标识）
         // 需要明确当作北京时间处理，然后转换为UTC存储
-        const parseElemeTime = (timeStr: string): Date => {
-          if (!timeStr) return new Date();
+        const parseElemeTime = (timeStr: string): Date | null => {
+          if (!timeStr || typeof timeStr !== 'string') return null;
           // 解析ISO格式时间字符串（无时区标识，当作北京时间）
           const match = timeStr.match(/(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/);
           if (match) {
@@ -688,18 +700,21 @@ export class ElemeSyncService {
             return new Date(beijingTimestamp - 8 * 60 * 60 * 1000);
           }
           // 如果不是标准格式，尝试直接解析（向后兼容）
-          return new Date(timeStr);
+          const d = new Date(timeStr);
+          return Number.isNaN(d.getTime()) ? null : d;
         };
 
-        const orderTime = order.activeTime
-          ? parseElemeTime(order.activeTime)
+        const parsedTime = order.activeTime
+          ? parseElemeTime(String(order.activeTime))
           : order.createTime
-            ? parseElemeTime(order.createTime)
+            ? parseElemeTime(String(order.createTime))
             : order.orderTime
-              ? parseElemeTime(order.orderTime)
+              ? parseElemeTime(String(order.orderTime))
               : order.createdAt
-                ? parseElemeTime(order.createdAt)
-                : new Date(date + 'T00:00:00.000Z');
+                ? parseElemeTime(String(order.createdAt))
+                : null;
+        // 强制有效 orderDate，避免 Mongoose Cast to date failed for "Invalid Date"
+        const orderTime = this.toValidOrderDate(parsedTime, date);
 
         // 提取门店信息
         const storeId =

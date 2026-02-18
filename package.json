@@ -17,7 +17,11 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json"
+    "test:e2e": "jest --config ./test/jest-e2e.json",
+    "import:jd": "node scripts/call-import-jd-api.mjs",
+    "import:jd-list": "node scripts/call-import-jd-api.mjs jd-order-list.json",
+    "import:jd-orders": "node scripts/call-import-jd-api.mjs jd-orders.json",
+    "import:jd-to-unified": "ts-node -r tsconfig-paths/register scripts/import-jd-orders-to-unified.ts"
   },
   "dependencies": {
     "@nestjs/common": "^10.0.0",

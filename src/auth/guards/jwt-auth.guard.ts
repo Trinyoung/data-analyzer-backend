@@ -16,10 +16,16 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
       context.getClass(),
     ]);
 
+    // 添加日志以调试
+    const request = context.switchToHttp().getRequest();
+    console.log(`[JwtAuthGuard] ${request.method} ${request.url} - isPublic: ${isPublic}`);
+
     if (isPublic) {
+      console.log(`[JwtAuthGuard] 跳过 JWT 验证（公开接口）`);
       return true;
     }
 
+    console.log(`[JwtAuthGuard] 执行 JWT 验证`);
     return super.canActivate(context);
   }
 }

@@ -1,6 +1,8 @@
 import { Controller, Get, Post, Query, Body, Logger } from '@nestjs/common';
+import { Public } from '../auth/decorators/public.decorator';
 import { UnifiedOrderSyncService } from './services/unified-order-sync.service';
 import { UnifiedOrderSchedulerService } from './services/unified-order-scheduler.service';
+import { UploadOrderListDto } from './dto/upload-order-list.dto';
 
 /**
  * 统一订单控制器
@@ -13,7 +15,7 @@ export class UnifiedOrderController {
   constructor(
     private readonly unifiedOrderSyncService: UnifiedOrderSyncService,
     private readonly schedulerService: UnifiedOrderSchedulerService,
-  ) { }
+  ) {}
 
   /**
    * 手动触发统一同步
@@ -53,6 +55,34 @@ export class UnifiedOrderController {
       return {
         success: false,
         message: error.message,
+      };
+    }
+  }
+
+  /**
+   * 上传订单列表（供 Electron 等客户端调用，无需 JWT）
+   * POST /unified-order/upload
+   * Body: { orders: UnifiedOrder[] } —— 仅接收前端已格式好的统一订单，格式化在前端完成，减小请求体
+   */
+  @Public()
+  @Post('upload')
+  async uploadOrderList(@Body() dto: UploadOrderListDto) {
+    console.log('到这里来了吗？');
+    try {
+      const result = await this.unifiedOrderSyncService.uploadUnifiedOrderList(
+        dto.orders,
+      );
+      return {
+        success: true,
+        message: `上传完成，共 ${result.total} 条，新增 ${result.saved}，更新 ${result.updated}，失败 ${result.failed}`,
+        data: result,
+      };
+    } catch (error: any) {
+      this.logger.error(`上传订单列表失败: ${error.message}`, error.stack);
+      return {
+        success: false,
+        message: error.message,
+        data: null,
       };
     }
   }

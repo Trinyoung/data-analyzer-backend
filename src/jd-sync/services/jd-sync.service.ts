@@ -1390,15 +1390,17 @@ export class JdSyncService {
 
       try {
         const parsed = JSON.parse(fileContent);
-        // 如果解析结果是数组，直接使用
+        // 如果解析结果是数组，直接使用（如 jd-orders.json：即之前的 resultList 内容，直接导入）
         if (Array.isArray(parsed)) {
           orders = parsed;
+          this.logger.log(
+            `检测到直接数组格式（等同 resultList 内容），共 ${orders.length} 条订单`,
+          );
         }
-        // 如果解析结果是对象，尝试查找常见的订单列表字段
+        // 如果解析结果是对象，尝试查找常见的订单列表字段（如 jd-order-list.json：{ resultList: [...] }）
         else if (parsed.resultList && Array.isArray(parsed.resultList)) {
-          // 京东订单列表格式：{ resultList: [...] }
           orders = parsed.resultList;
-          this.logger.log(`检测到resultList格式，共 ${orders.length} 条订单`);
+          this.logger.log(`检测到 resultList 格式，共 ${orders.length} 条订单`);
         } else if (parsed.data && Array.isArray(parsed.data)) {
           orders = parsed.data;
         } else if (parsed.orders && Array.isArray(parsed.orders)) {
