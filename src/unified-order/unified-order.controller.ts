@@ -1,8 +1,7 @@
 import { Controller, Get, Post, Query, Body, Logger } from '@nestjs/common';
 import { Public } from '../auth/decorators/public.decorator';
 import { UnifiedOrderSyncService } from './services/unified-order-sync.service';
-import { UnifiedOrderSchedulerService } from './services/unified-order-scheduler.service';
-import { UploadOrderListDto } from './dto/upload-order-list.dto';
+// import { UnifiedOrderSchedulerService } from './services/unified-order-scheduler.service';
 
 /**
  * 统一订单控制器
@@ -14,7 +13,7 @@ export class UnifiedOrderController {
 
   constructor(
     private readonly unifiedOrderSyncService: UnifiedOrderSyncService,
-    private readonly schedulerService: UnifiedOrderSchedulerService,
+    // private readonly schedulerService: UnifiedOrderSchedulerService,
   ) {}
 
   /**
@@ -30,34 +29,34 @@ export class UnifiedOrderController {
    * POST /unified-order/sync?date=2026-01-13&platform=meituan
    * POST /unified-order/sync?date=2026-01-13  (同步所有平台)
    */
-  @Post('sync')
-  async triggerSync(
-    @Query('date') date?: string,
-    @Query('platform') platform?: string,
-    @Query('configName') configName?: string,
-  ) {
-    this.logger.log(
-      `收到手动同步请求 - 日期: ${date || '今天'}, 平台: ${platform || '全部'}`,
-    );
-    try {
-      const result = await this.schedulerService.manualSync(
-        date,
-        platform,
-        configName || 'default',
-      );
-      return {
-        success: result.success,
-        message: '同步完成',
-        data: result,
-      };
-    } catch (error: any) {
-      this.logger.error(`手动同步失败: ${error.message}`, error.stack);
-      return {
-        success: false,
-        message: error.message,
-      };
-    }
-  }
+  // @Post('sync')
+  // async triggerSync(
+  //   @Query('date') date?: string,
+  //   @Query('platform') platform?: string,
+  //   @Query('configName') configName?: string,
+  // ) {
+  //   this.logger.log(
+  //     `收到手动同步请求 - 日期: ${date || '今天'}, 平台: ${platform || '全部'}`,
+  //   );
+  //   try {
+  //     const result = await this.schedulerService.manualSync(
+  //       date,
+  //       platform,
+  //       configName || 'default',
+  //     );
+  //     return {
+  //       success: result.success,
+  //       message: '同步完成',
+  //       data: result,
+  //     };
+  //   } catch (error: any) {
+  //     this.logger.error(`手动同步失败: ${error.message}`, error.stack);
+  //     return {
+  //       success: false,
+  //       message: error.message,
+  //     };
+  //   }
+  // }
 
   /**
    * 上传订单列表（供 Electron 等客户端调用，无需 JWT）

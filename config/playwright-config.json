@@ -1,0 +1,29 @@
+[
+  {
+    "platform": "meituan",
+    "loginStatus": true,
+    "autoSync": true,
+    "syncSchedule": "0 0 23 * * *",
+    "enabled": true,
+    "lastLoginTime": "2026-01-23T08:54:02.568Z",
+    "lastSyncTime": "2026-01-21T15:53:10.168Z"
+  },
+  {
+    "platform": "eleme",
+    "loginStatus": true,
+    "autoSync": true,
+    "syncSchedule": "0 0 23 * * *",
+    "enabled": true,
+    "lastLoginTime": "2026-01-21T14:54:16.586Z",
+    "lastSyncTime": "2026-01-21T15:06:09.205Z"
+  },
+  {
+    "platform": "jd",
+    "loginStatus": true,
+    "autoSync": true,
+    "syncSchedule": "0 0 23 * * *",
+    "enabled": true,
+    "lastSyncTime": "2026-01-21T05:28:35.501Z",
+    "lastLoginTime": "2026-01-20T15:38:04.455Z"
+  }
+]

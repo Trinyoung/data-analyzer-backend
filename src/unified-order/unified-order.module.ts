@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
-import { UnifiedOrder, UnifiedOrderSchema } from './schemas/unified-order.schema';
+import {
+  UnifiedOrder,
+  UnifiedOrderSchema,
+} from './schemas/unified-order.schema';
 import { UnifiedOrderSyncService } from './services/unified-order-sync.service';
-import { UnifiedOrderSchedulerService } from './services/unified-order-scheduler.service';
 import { UnifiedOrderController } from './unified-order.controller';
 
 // 导入各平台的模块和服务
@@ -27,7 +29,6 @@ import { JdSyncService } from '../jd-sync/services/jd-sync.service';
   controllers: [UnifiedOrderController],
   providers: [
     UnifiedOrderSyncService,
-    UnifiedOrderSchedulerService,
     // 提供各平台的同步服务别名
     {
       provide: 'MEITUAN_SYNC_SERVICE',

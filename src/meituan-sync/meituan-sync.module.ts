@@ -1,9 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
-import { ScheduleModule } from '@nestjs/schedule';
 import { MeituanSyncController } from './meituan-sync.controller';
 import { MeituanSyncService } from './services/meituan-sync.service';
-import { SyncSchedulerService } from './services/sync-scheduler.service';
 import { SseService } from './services/sse.service';
 import {
   MeituanSyncConfig,
@@ -21,7 +19,6 @@ import {
 
 @Module({
   imports: [
-    ScheduleModule.forRoot(),
     MongooseModule.forFeature([
       { name: MeituanSyncConfig.name, schema: MeituanSyncConfigSchema },
       { name: FailedTask.name, schema: FailedTaskSchema },
@@ -30,7 +27,7 @@ import {
     ]),
   ],
   controllers: [MeituanSyncController],
-  providers: [MeituanSyncService, SyncSchedulerService, SseService],
+  providers: [MeituanSyncService, SseService],
   exports: [MeituanSyncService, SseService],
 })
 export class MeituanSyncModule {}
