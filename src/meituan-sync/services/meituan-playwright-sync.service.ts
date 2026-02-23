@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { chromium, Browser, BrowserContext, Page } from 'playwright';
+import { Browser, BrowserContext, chromium, Page } from 'playwright';
 import {
   MeituanOrder,
   MeituanOrderDocument,
@@ -33,23 +33,45 @@ export class MeituanPlaywrightSyncService {
   ) {}
 
   /**
+   * 获取 headless 模式配置
+   * 根据环境变量 PLAYWRIGHT_HEADLESS 决定是否使用无头模式
+   */
+  private getHeadlessMode(): boolean {
+    return process.env.PLAYWRIGHT_HEADLESS === 'true';
+  }
+
+  /**
    * 初始化浏览器和上下文
    * @param headless 是否无头模式
-   * @param persistentContext 是否使用持久化上下文（保存登录状态）
    */
-  async initBrowser(
-    headless: boolean = true,
-    persistentContext: boolean = true,
-  ): Promise<void> {
+  async initBrowser(headless: boolean = true): Promise<void> {
     if (this.context) {
       this.logger.log('浏览器已启动，跳过初始化');
       return;
     }
 
-    this.logger.log('正在启动浏览器...');
+    this.logger.log(`正在启动浏览器... (headless: ${headless})`);
 
-    if (persistentContext) {
-      // 使用持久化上下文，自动保存登录状态和Cookie
+    if (headless) {
+      this.logger.log('使用普通浏览器模式（支持 headless）');
+      this.browser = await chromium.launch({
+        headless: headless,
+        slowMo: 100,
+        args: [
+          '--disable-blink-features=AutomationControlled',
+          '--disable-dev-shm-usage',
+        ],
+        ignoreDefaultArgs: ['--enable-automation'],
+      });
+      this.context = await this.browser.newContext({
+        viewport: { width: 1920, height: 1080 },
+        userAgent:
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        locale: 'zh-CN',
+      });
+      this.logger.log('浏览器启动成功');
+    } else {
+      this.logger.log('使用持久化上下文（保存登录状态和Cookie）');
       const userDataDir = './playwright-data/meituan';
       this.context = await chromium.launchPersistentContext(userDataDir, {
         headless: headless,
@@ -98,24 +120,6 @@ export class MeituanPlaywrightSyncService {
       });
 
       this.logger.log('浏览器启动成功（持久化上下文，已启用反检测）');
-    } else {
-      // 普通模式
-      this.browser = await chromium.launch({
-        headless: headless,
-        slowMo: 100,
-        args: [
-          '--disable-blink-features=AutomationControlled',
-          '--disable-dev-shm-usage',
-        ],
-        ignoreDefaultArgs: ['--enable-automation'],
-      });
-      this.context = await this.browser.newContext({
-        viewport: { width: 1920, height: 1080 },
-        userAgent:
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        locale: 'zh-CN',
-      });
-      this.logger.log('浏览器启动成功');
     }
   }
 
@@ -185,8 +189,7 @@ export class MeituanPlaywrightSyncService {
     if (!this.context) {
       this.logger.log('正在初始化浏览器上下文...');
       try {
-        // 使用非 headless 模式，显示浏览器窗口以便调试
-        await this.initBrowser(false);
+        await this.initBrowser(this.getHeadlessMode());
         this.logger.log('✅ 浏览器上下文初始化完成');
       } catch (error: any) {
         this.logger.error(`❌ 浏览器上下文初始化失败: ${error.message}`);
@@ -1919,7 +1922,7 @@ export class MeituanPlaywrightSyncService {
       // 确保浏览器上下文存在
       if (!this.context) {
         this.logger.log('浏览器未初始化，正在启动...');
-        await this.initBrowser(false);
+        await this.initBrowser(this.getHeadlessMode());
       }
 
       // 检查上下文是否有效
@@ -1930,7 +1933,7 @@ export class MeituanPlaywrightSyncService {
           `浏览器上下文已失效: ${error.message}，正在重新初始化...`,
         );
         this.context = null;
-        await this.initBrowser(false);
+        await this.initBrowser(this.getHeadlessMode());
         page = await this.context!.newPage();
       }
 
@@ -2280,7 +2283,7 @@ export class MeituanPlaywrightSyncService {
     // 检查并初始化浏览器上下文
     if (!this.context) {
       this.logger.log('浏览器未初始化，正在启动...');
-      await this.initBrowser(false);
+      await this.initBrowser(this.getHeadlessMode());
     }
 
     // 尝试创建新页面，如果失败说明上下文已关闭，需要重新初始化
@@ -2291,7 +2294,7 @@ export class MeituanPlaywrightSyncService {
       this.logger.warn(`浏览器上下文已失效: ${error.message}`);
       this.logger.log('正在重新初始化浏览器...');
       this.context = null;
-      await this.initBrowser(false);
+      await this.initBrowser(this.getHeadlessMode());
       page = await this.context!.newPage();
     }
     const allOrders: any[] = [];
@@ -2725,15 +2728,6 @@ export class MeituanPlaywrightSyncService {
   /**
    * 同步今天的订单
    */
-  async syncTodayOrders(): Promise<{
-    success: boolean;
-    message: string;
-    data?: any;
-  }> {
-    const today = new Date().toISOString().split('T')[0];
-    this.logger.log(`同步今天的订单: ${today}`);
-    return await this.syncOrderByDate(today);
-  }
 
   /**
    * 清理资源

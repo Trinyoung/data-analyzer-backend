@@ -862,13 +862,13 @@ export class JdSyncService {
         // 提取金额信息（从feeVo中提取）
         const feeVo = order.feeVo || {};
         const chargeInfo = order.chargeInfo || {};
-        
+
         // 预计收入（商家实际到手金额）
         const estimatedIncome = this.parseAmount(feeVo.estimatedAmount);
-        
+
         // 商品优惠后金额
         const discountedPrice = this.parseAmount(feeVo.discountedPrice);
-        
+
         // 从feeDetailVoList中提取佣金和配送费
         let commission = 0;
         let deliveryFee = 0;
@@ -880,10 +880,11 @@ export class JdSyncService {
             deliveryFee = Math.abs(this.parseAmount(feeItem.totalCount?.text));
           }
         }
-        
+
         // 订单金额（商品优惠后金额）
-        const amount = discountedPrice || estimatedIncome + commission + deliveryFee || 0;
-        
+        const amount =
+          discountedPrice || estimatedIncome + commission + deliveryFee || 0;
+
         // 实付金额（预计收入，即商家实际到手）
         const actualAmount = estimatedIncome || amount;
 
@@ -1244,30 +1245,6 @@ export class JdSyncService {
    * 注意：定时任务只使用单日查询，不传endDate参数
    * 对于pcTodayOrderListQuery API，会自动查询今天的订单，不需要日期参数
    */
-  async syncTodayOrders(configName: string = 'default'): Promise<void> {
-    const today = new Date();
-    const dateStr = today.toISOString().split('T')[0];
-
-    this.logger.log(
-      `定时任务：开始同步今天的订单数据（日期：${dateStr}，单日查询）`,
-    );
-    // 定时任务只传日期，不传endDate，确保是单日查询
-    await this.syncOrderByDate(dateStr, configName);
-  }
-
-  /**
-   * 同步昨天的订单数据（定时任务调用）
-   * 注意：定时任务只使用单日查询，不传endDate参数
-   */
-  async syncYesterdayOrders(configName: string = 'default'): Promise<void> {
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    const dateStr = yesterday.toISOString().split('T')[0];
-
-    this.logger.log(`定时任务：开始同步日期 ${dateStr} 的订单数据（单日查询）`);
-    // 定时任务只传日期，不传endDate，确保是单日查询
-    await this.syncOrderByDate(dateStr, configName);
-  }
 
   /**
    * 解析京东时间字符串

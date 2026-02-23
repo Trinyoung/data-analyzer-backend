@@ -140,10 +140,7 @@ export class UserController {
   @UseGuards(RolesGuard)
   @Roles('admin')
   @Put(':id')
-  async updateUser(
-    @Param('id') id: string,
-    @Body() updateDto: UpdateUserDto,
-  ) {
+  async updateUser(@Param('id') id: string, @Body() updateDto: UpdateUserDto) {
     const user = await this.userService.updateUser(id, updateDto);
     return {
       success: true,
@@ -168,4 +165,3 @@ export class UserController {
     };
   }
 }
-

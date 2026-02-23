@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { chromium, Browser, BrowserContext, Page } from 'playwright';
+import { Browser, BrowserContext, chromium, Page } from 'playwright';
 import { JdOrder, JdOrderDocument } from '../schemas/jd-order.schema';
 import {
   JdSyncConfig,
@@ -28,6 +28,14 @@ export class JdPlaywrightSyncService {
   ) {}
 
   /**
+   * 获取 headless 模式配置
+   * 根据环境变量 PLAYWRIGHT_HEADLESS 决定是否使用无头模式
+   */
+  private getHeadlessMode(): boolean {
+    return process.env.PLAYWRIGHT_HEADLESS === 'true';
+  }
+
+  /**
    * 初始化浏览器
    */
   async initBrowser(headless: boolean = true): Promise<void> {
@@ -36,40 +44,61 @@ export class JdPlaywrightSyncService {
       return;
     }
 
-    this.logger.log('正在启动浏览器...');
+    this.logger.log(`正在启动浏览器... (headless: ${headless})`);
 
-    const userDataDir = './playwright-data/jd';
-    this.context = await chromium.launchPersistentContext(userDataDir, {
-      headless: headless,
-      viewport: { width: 1920, height: 1080 },
-      userAgent:
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-      locale: 'zh-CN',
-      // 反检测配置
-      args: [
-        '--disable-blink-features=AutomationControlled',
-        '--disable-dev-shm-usage',
-        '--disable-setuid-sandbox',
-        '--no-sandbox',
-      ],
-      ignoreDefaultArgs: ['--enable-automation'],
-    });
-    
-    // 注入反检测脚本
-    await this.context.addInitScript(() => {
-      Object.defineProperty(navigator, 'webdriver', {
-        get: () => undefined,
+    if (headless) {
+      this.logger.log('使用普通浏览器模式（支持 headless）');
+      this.browser = await chromium.launch({
+        headless: headless,
+        slowMo: 100,
+        args: [
+          '--disable-blink-features=AutomationControlled',
+          '--disable-dev-shm-usage',
+        ],
+        ignoreDefaultArgs: ['--enable-automation'],
       });
-      Object.defineProperty(navigator, 'plugins', {
-        get: () => [1, 2, 3, 4, 5],
+      this.context = await this.browser.newContext({
+        viewport: { width: 1920, height: 1080 },
+        userAgent:
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        locale: 'zh-CN',
       });
-      Object.defineProperty(navigator, 'languages', {
-        get: () => ['zh-CN', 'zh', 'en-US', 'en'],
+      this.logger.log('浏览器启动成功');
+    } else {
+      this.logger.log('使用持久化上下文（保存登录状态和Cookie）');
+      const userDataDir = './playwright-data/jd';
+      this.context = await chromium.launchPersistentContext(userDataDir, {
+        headless: headless,
+        viewport: { width: 1920, height: 1080 },
+        userAgent:
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        locale: 'zh-CN',
+        // 反检测配置
+        args: [
+          '--disable-blink-features=AutomationControlled',
+          '--disable-dev-shm-usage',
+          '--disable-setuid-sandbox',
+          '--no-sandbox',
+        ],
+        ignoreDefaultArgs: ['--enable-automation'],
       });
-      (window as any).chrome = { runtime: {} };
-    });
 
-    this.logger.log('浏览器启动成功（持久化上下文，已启用反检测）');
+      // 注入反检测脚本
+      await this.context.addInitScript(() => {
+        Object.defineProperty(navigator, 'webdriver', {
+          get: () => undefined,
+        });
+        Object.defineProperty(navigator, 'plugins', {
+          get: () => [1, 2, 3, 4, 5],
+        });
+        Object.defineProperty(navigator, 'languages', {
+          get: () => ['zh-CN', 'zh', 'en-US', 'en'],
+        });
+        (window as any).chrome = { runtime: {} };
+      });
+
+      this.logger.log('浏览器启动成功（持久化上下文，已启用反检测）');
+    }
   }
 
   /**
@@ -123,35 +152,45 @@ export class JdPlaywrightSyncService {
 
     try {
       this.logger.log('');
-      this.logger.log('╔════════════════════════════════════════════════════════╗');
-      this.logger.log('║      🚀 准备打开京东到家商家端登录页面                ║');
-      this.logger.log('║         （京东秒送 JDDJ Store）                       ║');
-      this.logger.log('╚════════════════════════════════════════════════════════╝');
+      this.logger.log(
+        '╔════════════════════════════════════════════════════════╗',
+      );
+      this.logger.log(
+        '║      🚀 准备打开京东到家商家端登录页面                ║',
+      );
+      this.logger.log(
+        '║         （京东秒送 JDDJ Store）                       ║',
+      );
+      this.logger.log(
+        '╚════════════════════════════════════════════════════════╝',
+      );
       this.logger.log('');
-      
+
       if (!this.context) {
-        // 使用 headless 模式，不弹出窗口
-        await this.initBrowser(true);
-        this.logger.log('✅ 浏览器已启动（headless模式）');
+        await this.initBrowser(this.getHeadlessMode());
+        this.logger.log('✅ 浏览器已启动');
       }
 
       // 检查上下文是否有效
       try {
         page = await this.context!.newPage();
       } catch (error: any) {
-        this.logger.warn(`浏览器上下文已失效: ${error.message}，正在重新初始化...`);
+        this.logger.warn(
+          `浏览器上下文已失效: ${error.message}，正在重新初始化...`,
+        );
         this.context = null;
-        await this.initBrowser(true);
+        await this.initBrowser(this.getHeadlessMode());
         page = await this.context!.newPage();
       }
 
       this.logger.log('⏳ 正在访问京东到家登录页面...');
-      
-      const loginUrl = 'https://store.jddj.com/base/login?appCode=lsp-store&backUrl=https%3A%2F%2Fstore.jddj.com%2F';
-      
+
+      const loginUrl =
+        'https://store.jddj.com/base/login?appCode=lsp-store&backUrl=https%3A%2F%2Fstore.jddj.com%2F';
+
       // 清除Cookie和存储（在导航前清除，避免重复导航）
       await this.context!.clearCookies();
-      
+
       // 强制访问登录页面
       await page.goto(loginUrl, {
         waitUntil: 'domcontentloaded',
@@ -165,55 +204,68 @@ export class JdPlaywrightSyncService {
       try {
         // 等待登录成功
         this.logger.log('⏳ 等待扫码登录中...');
-        let lastLogTime = Date.now();
-        
+        const lastLogTime = Date.now();
+
         await page.waitForFunction(
           () => {
             const cookies = document.cookie;
             const url = window.location.href;
-            
+
             // 检查京东到家登录Cookie（多个可能的Cookie）
-            const hasLoginCookie = 
+            const hasLoginCookie =
               cookies.includes('3AB9D23F7A4B3C9B') ||
               cookies.includes('pin') ||
               cookies.includes('thor') ||
               cookies.includes('TrackID') ||
-              cookies.includes('jddj_token') ||  // 京东到家Token
-              cookies.includes('sessionId') ||    // 会话ID
-              cookies.includes('store_token');    // 商家Token
-            
-            const notInLoginPage = 
-              !url.includes('/login') && 
+              cookies.includes('jddj_token') || // 京东到家Token
+              cookies.includes('sessionId') || // 会话ID
+              cookies.includes('store_token'); // 商家Token
+
+            const notInLoginPage =
+              !url.includes('/login') &&
               !url.includes('sso') &&
-              (url.includes('store.jddj.com') && !url.includes('/base/login'));
-            
-            console.log('🔍 检查登录状态:', { 
-              hasLoginCookie, 
-              notInLoginPage, 
+              url.includes('store.jddj.com') &&
+              !url.includes('/base/login');
+
+            console.log('🔍 检查登录状态:', {
+              hasLoginCookie,
+              notInLoginPage,
               currentUrl: url.substring(0, 60),
-              cookieCount: cookies.split(';').length
+              cookieCount: cookies.split(';').length,
             });
-            
+
             return hasLoginCookie && notInLoginPage;
           },
-          { 
+          {
             timeout: 120000, // 120秒
-            polling: 1000 // 每秒检查一次
-          }
+            polling: 1000, // 每秒检查一次
+          },
         );
-        
+
         this.logger.log('');
-        this.logger.log('╔════════════════════════════════════════════════════════╗');
-        this.logger.log('║  🎉 检测到登录成功！                                  ║');
-        this.logger.log('╚════════════════════════════════════════════════════════╝');
+        this.logger.log(
+          '╔════════════════════════════════════════════════════════╗',
+        );
+        this.logger.log(
+          '║  🎉 检测到登录成功！                                  ║',
+        );
+        this.logger.log(
+          '╚════════════════════════════════════════════════════════╝',
+        );
         this.logger.log('');
-        
+
         await page.waitForTimeout(2000);
       } catch (error: any) {
         this.logger.error('');
-        this.logger.error('╔════════════════════════════════════════════════════════╗');
-        this.logger.error('║  ❌ 登录超时（120秒）                                 ║');
-        this.logger.error('╚════════════════════════════════════════════════════════╝');
+        this.logger.error(
+          '╔════════════════════════════════════════════════════════╗',
+        );
+        this.logger.error(
+          '║  ❌ 登录超时（120秒）                                 ║',
+        );
+        this.logger.error(
+          '╚════════════════════════════════════════════════════════╝',
+        );
         this.logger.error('');
         this.logger.log('💡 可能的原因：');
         this.logger.log('   1. 未在2分钟内完成扫码');
@@ -226,18 +278,28 @@ export class JdPlaywrightSyncService {
         this.logger.log('   - 确保浏览器窗口可见');
         this.logger.log('   - 检查网络连接');
         this.logger.log('');
-        
+
         await page.close();
         return false;
       }
 
       const loginSuccess = await this.checkLoginStatus(page);
       if (loginSuccess) {
-        this.logger.log('╔════════════════════════════════════════════════════════╗');
-        this.logger.log('║  ✅ 登录成功！登录状态已保存                         ║');
-        this.logger.log('║  💾 下次同步时将自动使用保存的登录状态               ║');
-        this.logger.log('║  💡 浏览器窗口将在5秒后自动关闭                      ║');
-        this.logger.log('╚════════════════════════════════════════════════════════╝');
+        this.logger.log(
+          '╔════════════════════════════════════════════════════════╗',
+        );
+        this.logger.log(
+          '║  ✅ 登录成功！登录状态已保存                         ║',
+        );
+        this.logger.log(
+          '║  💾 下次同步时将自动使用保存的登录状态               ║',
+        );
+        this.logger.log(
+          '║  💡 浏览器窗口将在5秒后自动关闭                      ║',
+        );
+        this.logger.log(
+          '╚════════════════════════════════════════════════════════╝',
+        );
       }
 
       this.logger.log('⏳ 浏览器窗口将在5秒后自动关闭...');
@@ -252,19 +314,27 @@ export class JdPlaywrightSyncService {
       return loginSuccess;
     } catch (error: any) {
       this.logger.error('');
-      this.logger.error('╔════════════════════════════════════════════════════════╗');
-      this.logger.error('║  ❌ 登录过程出错                                      ║');
-      this.logger.error('╚════════════════════════════════════════════════════════╝');
+      this.logger.error(
+        '╔════════════════════════════════════════════════════════╗',
+      );
+      this.logger.error(
+        '║  ❌ 登录过程出错                                      ║',
+      );
+      this.logger.error(
+        '╚════════════════════════════════════════════════════════╝',
+      );
       this.logger.error('');
       this.logger.error(`错误信息: ${error.message}`);
       this.logger.error(`错误类型: ${error.name}`);
-      
+
       this.logger.log('');
       this.logger.log('🔧 调试信息：');
-      this.logger.log(`   - 浏览器上下文: ${this.context ? '已创建 ✅' : '未创建 ❌'}`);
+      this.logger.log(
+        `   - 浏览器上下文: ${this.context ? '已创建 ✅' : '未创建 ❌'}`,
+      );
       this.logger.log(`   - 错误堆栈: ${error.stack?.substring(0, 200)}...`);
       this.logger.log('');
-      
+
       if (page) {
         try {
           await page.close();
@@ -295,27 +365,29 @@ export class JdPlaywrightSyncService {
 
     try {
       if (!this.context) {
-        // 使用 headless 模式，不弹出窗口
-        await this.initBrowser(true);
+        await this.initBrowser(this.getHeadlessMode());
       }
 
       // 检查上下文是否有效
       try {
         page = await this.context!.newPage();
       } catch (error: any) {
-        this.logger.warn(`浏览器上下文已失效: ${error.message}，正在重新初始化...`);
+        this.logger.warn(
+          `浏览器上下文已失效: ${error.message}，正在重新初始化...`,
+        );
         this.context = null;
-        await this.initBrowser(true);
+        await this.initBrowser(this.getHeadlessMode());
         page = await this.context!.newPage();
       }
 
       this.logger.log(`正在为手机号 ${mobile} 发送验证码...`);
 
-      const loginUrl = 'https://store.jddj.com/base/login?appCode=lsp-store&backUrl=https%3A%2F%2Fstore.jddj.com%2F';
-      
+      const loginUrl =
+        'https://store.jddj.com/base/login?appCode=lsp-store&backUrl=https%3A%2F%2Fstore.jddj.com%2F';
+
       // 清除Cookie和存储（在导航前清除，避免重复导航）
       await this.context!.clearCookies();
-      
+
       // 强制访问登录页面
       await page.goto(loginUrl, {
         waitUntil: 'domcontentloaded',
@@ -337,7 +409,7 @@ export class JdPlaywrightSyncService {
         for (const selector of smsLoginSelectors) {
           try {
             const element = await page.$(selector);
-            if (element && await element.isVisible()) {
+            if (element && (await element.isVisible())) {
               await element.click();
               this.logger.log('✅ 已切换到短信登录模式');
               await page.waitForTimeout(1000);
@@ -364,7 +436,7 @@ export class JdPlaywrightSyncService {
       for (const selector of phoneSelectors) {
         try {
           const phoneInput = await page.$(selector);
-          if (phoneInput && await phoneInput.isVisible()) {
+          if (phoneInput && (await phoneInput.isVisible())) {
             await phoneInput.fill('');
             await phoneInput.fill(mobile);
             this.logger.log(`✅ 已填写手机号: ${mobile}`);
@@ -396,7 +468,11 @@ export class JdPlaywrightSyncService {
       for (const selector of codeButtonSelectors) {
         try {
           const codeButton = await page.$(selector);
-          if (codeButton && await codeButton.isVisible() && !(await codeButton.isDisabled())) {
+          if (
+            codeButton &&
+            (await codeButton.isVisible()) &&
+            !(await codeButton.isDisabled())
+          ) {
             await codeButton.click();
             this.logger.log('✅ 已点击获取验证码按钮');
             codeSent = true;
@@ -435,8 +511,7 @@ export class JdPlaywrightSyncService {
    */
   async loginWithSMS(mobile: string, code: string): Promise<boolean> {
     if (!this.context) {
-      // 使用 headless 模式，不弹出窗口
-      await this.initBrowser(true);
+      await this.initBrowser(this.getHeadlessMode());
     }
 
     const page = await this.context!.newPage();
@@ -469,7 +544,7 @@ export class JdPlaywrightSyncService {
         for (const selector of smsLoginSelectors) {
           try {
             const element = await page.$(selector);
-            if (element && await element.isVisible()) {
+            if (element && (await element.isVisible())) {
               await element.click();
               await page.waitForTimeout(1000);
               break;
@@ -492,7 +567,7 @@ export class JdPlaywrightSyncService {
       for (const selector of phoneSelectors) {
         try {
           const phoneInput = await page.$(selector);
-          if (phoneInput && await phoneInput.isVisible()) {
+          if (phoneInput && (await phoneInput.isVisible())) {
             await phoneInput.fill('');
             await phoneInput.fill(mobile);
             await page.waitForTimeout(500);
@@ -515,7 +590,7 @@ export class JdPlaywrightSyncService {
       for (const selector of codeSelectors) {
         try {
           const codeInput = await page.$(selector);
-          if (codeInput && await codeInput.isVisible()) {
+          if (codeInput && (await codeInput.isVisible())) {
             await codeInput.fill(code);
             this.logger.log('✅ 已填写验证码');
             codeFilled = true;
@@ -544,7 +619,11 @@ export class JdPlaywrightSyncService {
       for (const selector of loginButtonSelectors) {
         try {
           const loginButton = await page.$(selector);
-          if (loginButton && await loginButton.isVisible() && !(await loginButton.isDisabled())) {
+          if (
+            loginButton &&
+            (await loginButton.isVisible()) &&
+            !(await loginButton.isDisabled())
+          ) {
             await loginButton.click();
             this.logger.log('✅ 已点击登录按钮');
             loginClicked = true;
@@ -630,8 +709,7 @@ export class JdPlaywrightSyncService {
     // 检查并初始化浏览器上下文
     if (!this.context) {
       this.logger.log('浏览器未初始化，正在启动...');
-      this.logger.log('💡 测试模式：浏览器窗口将显示，方便观察操作过程');
-      await this.initBrowser(false); // false = 显示浏览器窗口（测试模式）
+      await this.initBrowser(this.getHeadlessMode());
     }
 
     // 尝试创建新页面，如果失败说明上下文已关闭，需要重新初始化
@@ -642,10 +720,10 @@ export class JdPlaywrightSyncService {
       this.logger.warn(`浏览器上下文已失效: ${error.message}`);
       this.logger.log('正在重新初始化浏览器...');
       this.context = null;
-      await this.initBrowser(false); // false = 显示浏览器窗口（测试模式）
+      await this.initBrowser(this.getHeadlessMode());
       page = await this.context!.newPage();
     }
-    let allOrders: any[] = [];
+    const allOrders: any[] = [];
     let requestCount = 0;
 
     try {
@@ -736,7 +814,7 @@ export class JdPlaywrightSyncService {
       // 根据日期决定访问哪个页面
       const today = new Date().toISOString().split('T')[0];
       const isToday = date === today;
-      
+
       let orderPageUrl: string;
       if (isToday) {
         // 今日订单：直接访问今日订单页面（更简单，不需要选择日期）
@@ -747,21 +825,21 @@ export class JdPlaywrightSyncService {
         orderPageUrl = 'https://store.jddj.com/plus/order/all';
         this.logger.log('📅 访问全部订单页面（/plus/order/all）...');
       }
-      
+
       await page.goto(orderPageUrl, {
         waitUntil: 'domcontentloaded',
         timeout: 30000,
       });
-      
+
       this.logger.log(`✅ 已访问订单页面: ${orderPageUrl}`);
-      
+
       // 等待订单页面加载
       await page.waitForTimeout(2000);
 
       // ✅ 关闭可能出现的弹窗（如理赔提示等）
       try {
         this.logger.log('检查并关闭可能的弹窗...');
-        
+
         // 尝试多种关闭按钮
         const closeSelectors = [
           'button:has-text("取消")',
@@ -813,7 +891,7 @@ export class JdPlaywrightSyncService {
         this.logger.log('✅ 今日订单页面已加载，无需选择日期');
         this.logger.log('⏳ 等待订单数据加载...');
         await page.waitForTimeout(3000); // 等待订单加载
-        
+
         // 直接跳到拦截检查
       } else {
         // 其他日期需要选择日期
@@ -825,213 +903,240 @@ export class JdPlaywrightSyncService {
         // 日期选择（根据截图优化）
         try {
           const today = new Date().toISOString().split('T')[0];
-          const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+          const yesterday = new Date(Date.now() - 86400000)
+            .toISOString()
+            .split('T')[0];
 
-        // 1. 如果是今天或昨天，优先使用快捷按钮（更可靠）
-        let quickButtonClicked = false;
-        if (date === today || date === yesterday) {
-          const quickButtons = [
-            { date: today, selectors: ['button:has-text("今日")', 'button:has-text("今天")', '.today-btn'] },
-            { date: yesterday, selectors: ['button:has-text("昨日")', 'button:has-text("昨天")', '.yesterday-btn'] },
-          ];
+          // 1. 如果是今天或昨天，优先使用快捷按钮（更可靠）
+          let quickButtonClicked = false;
+          if (date === today || date === yesterday) {
+            const quickButtons = [
+              {
+                date: today,
+                selectors: [
+                  'button:has-text("今日")',
+                  'button:has-text("今天")',
+                  '.today-btn',
+                ],
+              },
+              {
+                date: yesterday,
+                selectors: [
+                  'button:has-text("昨日")',
+                  'button:has-text("昨天")',
+                  '.yesterday-btn',
+                ],
+              },
+            ];
 
-          for (const btn of quickButtons) {
-            if (date === btn.date) {
-              for (const selector of btn.selectors) {
-                try {
-                  const button = await page.$(selector);
-                  if (button) {
-                    this.logger.log(`正在点击快捷按钮: ${selector}...`);
-                    await button.click();
-                    await page.waitForTimeout(1500); // 等待页面响应
-                    this.logger.log(`✅ 已点击快捷按钮，等待订单加载`);
-                    quickButtonClicked = true;
-                    break;
+            for (const btn of quickButtons) {
+              if (date === btn.date) {
+                for (const selector of btn.selectors) {
+                  try {
+                    const button = await page.$(selector);
+                    if (button) {
+                      this.logger.log(`正在点击快捷按钮: ${selector}...`);
+                      await button.click();
+                      await page.waitForTimeout(1500); // 等待页面响应
+                      this.logger.log(`✅ 已点击快捷按钮，等待订单加载`);
+                      quickButtonClicked = true;
+                      break;
+                    }
+                  } catch (e) {
+                    this.logger.debug(`快捷按钮 ${selector} 不可用`);
+                    continue;
                   }
-                } catch (e) {
-                  this.logger.debug(`快捷按钮 ${selector} 不可用`);
-                  continue;
                 }
+                if (quickButtonClicked) break;
               }
-              if (quickButtonClicked) break;
             }
           }
+
+          // 如果快捷按钮点击成功，跳过日期输入框
+          if (quickButtonClicked) {
+            this.logger.log('✅ 使用快捷按钮设置日期成功，跳过日期输入框');
+          } else {
+            this.logger.log('快捷按钮不可用，尝试使用日期输入框...');
+
+            // 2. 使用日期输入框（备用方式）
+            const dateInputSelectors = [
+              'input[placeholder*="日期"]',
+              'input[type="text"]',
+              '.el-date-editor input',
+              '.el-input__inner',
+            ];
+
+            let dateSet = false;
+            for (const selector of dateInputSelectors) {
+              try {
+                const inputs = await page.$$(selector);
+                if (inputs.length >= 2) {
+                  this.logger.log(
+                    `找到 ${inputs.length} 个日期输入框，设置日期...`,
+                  );
+
+                  // 开始日期和结束日期都设置为同一天
+                  for (let i = 0; i < 2; i++) {
+                    await inputs[i].click();
+                    await page.waitForTimeout(300);
+                    await inputs[i].fill('');
+                    await page.waitForTimeout(200);
+                    await inputs[i].type(date, { delay: 50 });
+                    await page.waitForTimeout(300);
+
+                    // ✅ 关键：输入完成后按Enter关闭日历
+                    await inputs[i].press('Enter');
+                    await page.waitForTimeout(200);
+                  }
+
+                  // ✅ 关键：点击页面其他地方，确保日历关闭
+                  try {
+                    await page.click('body');
+                    await page.waitForTimeout(500);
+                  } catch (e) {
+                    // 忽略点击body可能的错误
+                  }
+
+                  // ✅ 关键：按ESC确保日历关闭
+                  await page.keyboard.press('Escape');
+                  await page.waitForTimeout(500);
+
+                  this.logger.log(`✅ 日期设置成功并关闭日历: ${date}`);
+                  dateSet = true;
+                  break;
+                }
+              } catch (err) {
+                continue;
+              }
+            }
+
+            // 3. JavaScript备用方式
+            if (!dateSet) {
+              await page.evaluate((targetDate) => {
+                const inputs = Array.from(
+                  document.querySelectorAll('input[type="text"]'),
+                ) as HTMLInputElement[];
+                inputs.slice(0, 2).forEach((input) => {
+                  input.value = targetDate;
+                  input.dispatchEvent(new Event('input', { bubbles: true }));
+                  input.dispatchEvent(new Event('change', { bubbles: true }));
+                  input.dispatchEvent(new Event('blur', { bubbles: true }));
+                });
+              }, date);
+              await page.waitForTimeout(500);
+              await page.keyboard.press('Escape'); // 确保关闭任何弹窗
+              this.logger.log('✅ 日期设置成功（JavaScript方式）');
+            }
+          }
+        } catch (error: any) {
+          this.logger.warn(`⚠️ 设置日期失败: ${error.message}，将尝试继续执行`);
         }
 
-        // 如果快捷按钮点击成功，跳过日期输入框
-        if (quickButtonClicked) {
-          this.logger.log('✅ 使用快捷按钮设置日期成功，跳过日期输入框');
-        } else {
-          this.logger.log('快捷按钮不可用，尝试使用日期输入框...');
-          
-          // 2. 使用日期输入框（备用方式）
-          const dateInputSelectors = [
-            'input[placeholder*="日期"]',
-            'input[type="text"]',
-            '.el-date-editor input',
-            '.el-input__inner',
+        // 等待日期选择生效
+        await page.waitForTimeout(1500);
+
+        // 点击查询按钮（优化版）
+        this.logger.log('尝试点击查询按钮...');
+        try {
+          const buttonSelectors = [
+            'button:has-text("查询")',
+            'button:has-text("搜索")',
+            'button:has-text("确定")',
+            'button:has-text("确认")',
+            '.el-button--primary:has-text("查询")',
+            '.el-button:has-text("查询")',
+            '.search-btn',
+            '.query-btn',
+            '.btn-search',
+            'button.el-button',
           ];
 
-          let dateSet = false;
-          for (const selector of dateInputSelectors) {
+          let clicked = false;
+          for (const selector of buttonSelectors) {
             try {
-              const inputs = await page.$$(selector);
-              if (inputs.length >= 2) {
-                this.logger.log(`找到 ${inputs.length} 个日期输入框，设置日期...`);
-
-                // 开始日期和结束日期都设置为同一天
-                for (let i = 0; i < 2; i++) {
-                  await inputs[i].click();
-                  await page.waitForTimeout(300);
-                  await inputs[i].fill('');
-                  await page.waitForTimeout(200);
-                  await inputs[i].type(date, { delay: 50 });
-                  await page.waitForTimeout(300);
-                  
-                  // ✅ 关键：输入完成后按Enter关闭日历
-                  await inputs[i].press('Enter');
-                  await page.waitForTimeout(200);
+              const button = await page.$(selector);
+              if (button) {
+                const buttonText = await button.textContent();
+                // 只点击包含查询、搜索、确定关键词的按钮
+                if (
+                  buttonText?.includes('查询') ||
+                  buttonText?.includes('搜索') ||
+                  buttonText?.includes('确定') ||
+                  buttonText?.includes('确认')
+                ) {
+                  this.logger.log(`正在点击按钮: ${buttonText.trim()}...`);
+                  await button.click();
+                  await page.waitForTimeout(1000);
+                  this.logger.log(`✅ 已点击查询按钮: ${buttonText.trim()}`);
+                  clicked = true;
+                  break;
                 }
-
-                // ✅ 关键：点击页面其他地方，确保日历关闭
-                try {
-                  await page.click('body');
-                  await page.waitForTimeout(500);
-                } catch (e) {
-                  // 忽略点击body可能的错误
-                }
-
-                // ✅ 关键：按ESC确保日历关闭
-                await page.keyboard.press('Escape');
-                await page.waitForTimeout(500);
-
-                this.logger.log(`✅ 日期设置成功并关闭日历: ${date}`);
-                dateSet = true;
-                break;
               }
             } catch (err) {
               continue;
             }
           }
 
-          // 3. JavaScript备用方式
-          if (!dateSet) {
-            await page.evaluate((targetDate) => {
-              const inputs = Array.from(
-                document.querySelectorAll('input[type="text"]'),
-              ) as HTMLInputElement[];
-              inputs.slice(0, 2).forEach((input) => {
-                input.value = targetDate;
-                input.dispatchEvent(new Event('input', { bubbles: true }));
-                input.dispatchEvent(new Event('change', { bubbles: true }));
-                input.dispatchEvent(new Event('blur', { bubbles: true }));
-              });
-            }, date);
-            await page.waitForTimeout(500);
-            await page.keyboard.press('Escape'); // 确保关闭任何弹窗
-            this.logger.log('✅ 日期设置成功（JavaScript方式）');
-          }
-        }
-      } catch (error: any) {
-        this.logger.warn(`⚠️ 设置日期失败: ${error.message}，将尝试继续执行`);
-      }
-
-      // 等待日期选择生效
-      await page.waitForTimeout(1500);
-
-      // 点击查询按钮（优化版）
-      this.logger.log('尝试点击查询按钮...');
-      try {
-        const buttonSelectors = [
-          'button:has-text("查询")',
-          'button:has-text("搜索")',
-          'button:has-text("确定")',
-          'button:has-text("确认")',
-          '.el-button--primary:has-text("查询")',
-          '.el-button:has-text("查询")',
-          '.search-btn',
-          '.query-btn',
-          '.btn-search',
-          'button.el-button',
-        ];
-
-        let clicked = false;
-        for (const selector of buttonSelectors) {
-          try {
-            const button = await page.$(selector);
-            if (button) {
-              const buttonText = await button.textContent();
-              // 只点击包含查询、搜索、确定关键词的按钮
-              if (
-                buttonText?.includes('查询') ||
-                buttonText?.includes('搜索') ||
-                buttonText?.includes('确定') ||
-                buttonText?.includes('确认')
-              ) {
-                this.logger.log(`正在点击按钮: ${buttonText.trim()}...`);
-                await button.click();
-                await page.waitForTimeout(1000);
-                this.logger.log(`✅ 已点击查询按钮: ${buttonText.trim()}`);
-                clicked = true;
-                break;
+          if (!clicked) {
+            this.logger.log('未找到查询按钮，尝试JavaScript方式...');
+            // JavaScript备用方式
+            const foundButton = await page.evaluate(() => {
+              const buttons = Array.from(document.querySelectorAll('button'));
+              const queryButton = buttons.find(
+                (btn) =>
+                  btn.textContent?.includes('查询') ||
+                  btn.textContent?.includes('搜索') ||
+                  btn.textContent?.includes('确定'),
+              );
+              if (queryButton) {
+                (queryButton as HTMLButtonElement).click();
+                return queryButton.textContent;
               }
-            }
-          } catch (err) {
-            continue;
-          }
-        }
+              return null;
+            });
 
-        if (!clicked) {
-          this.logger.log('未找到查询按钮，尝试JavaScript方式...');
-          // JavaScript备用方式
-          const foundButton = await page.evaluate(() => {
-            const buttons = Array.from(document.querySelectorAll('button'));
-            const queryButton = buttons.find(
-              (btn) =>
-                btn.textContent?.includes('查询') ||
-                btn.textContent?.includes('搜索') ||
-                btn.textContent?.includes('确定'),
-            );
-            if (queryButton) {
-              (queryButton as HTMLButtonElement).click();
-              return queryButton.textContent;
+            if (foundButton) {
+              await page.waitForTimeout(1000);
+              this.logger.log(
+                `✅ 点击查询按钮成功（JavaScript方式）: ${foundButton}`,
+              );
+            } else {
+              this.logger.warn('⚠️ 未找到查询按钮，可能使用快捷按钮已自动查询');
             }
-            return null;
-          });
-          
-          if (foundButton) {
-            await page.waitForTimeout(1000);
-            this.logger.log(`✅ 点击查询按钮成功（JavaScript方式）: ${foundButton}`);
-          } else {
-            this.logger.warn('⚠️ 未找到查询按钮，可能使用快捷按钮已自动查询');
           }
+        } catch (error: any) {
+          this.logger.warn(
+            `⚠️ 点击查询按钮失败: ${error.message}，将等待自动加载`,
+          );
         }
-      } catch (error: any) {
-        this.logger.warn(`⚠️ 点击查询按钮失败: ${error.message}，将等待自动加载`);
-      }
       } // 结束 else 块（非今日订单的日期选择逻辑）
 
       // 等待订单加载（今日和非今日订单都需要）
       this.logger.log('⏳ 等待订单数据加载...');
-      
+
       // 1. 等待订单列表元素出现
       try {
-        await page.waitForSelector('#12, .order-item, .order-list, [class*="order"]', {
-          timeout: 10000,
-        });
+        await page.waitForSelector(
+          '#12, .order-item, .order-list, [class*="order"]',
+          {
+            timeout: 10000,
+          },
+        );
         this.logger.log('✅ 订单列表元素已加载');
       } catch (e) {
         this.logger.warn('⚠️ 未检测到订单列表元素，但继续执行...');
       }
-      
+
       // 2. 等待网络请求完成
       await page.waitForTimeout(3000);
-      
+
       // 3. 检查订单数量显示
       try {
         const orderCountText = await page.evaluate(() => {
           // 从截图看到有"共12单"的文字
-          const countElement = document.querySelector('[class*="total"], [class*="count"]');
+          const countElement = document.querySelector(
+            '[class*="total"], [class*="count"]',
+          );
           return countElement?.textContent || '';
         });
         if (orderCountText) {
@@ -1047,9 +1152,15 @@ export class JdPlaywrightSyncService {
       // 5. 检查是否拦截到数据
       if (requestCount === 0) {
         this.logger.warn('');
-        this.logger.warn('╔════════════════════════════════════════════════════════╗');
-        this.logger.warn('║  ⚠️  尚未拦截到任何订单API请求                       ║');
-        this.logger.warn('╚════════════════════════════════════════════════════════╝');
+        this.logger.warn(
+          '╔════════════════════════════════════════════════════════╗',
+        );
+        this.logger.warn(
+          '║  ⚠️  尚未拦截到任何订单API请求                       ║',
+        );
+        this.logger.warn(
+          '╚════════════════════════════════════════════════════════╝',
+        );
         this.logger.warn('');
         this.logger.warn('💡 可能原因：');
         this.logger.warn('   1. 日期选择未生效');
@@ -1057,25 +1168,30 @@ export class JdPlaywrightSyncService {
         this.logger.warn('   3. 当天确实没有订单');
         this.logger.warn('   4. API路径不匹配（需要手动查找实际API）');
         this.logger.warn('');
-        
+
         // 保存截图用于调试
         try {
+          // eslint-disable-next-line @typescript-eslint/no-var-requires
           const fs = require('fs');
           const screenshotDir = './debug-screenshots';
           if (!fs.existsSync(screenshotDir)) {
             fs.mkdirSync(screenshotDir, { recursive: true });
           }
-          
+
           const screenshotPath = `${screenshotDir}/jd-${date}-${Date.now()}.png`;
           await page.screenshot({ path: screenshotPath, fullPage: true });
           this.logger.warn(`📸 已保存调试截图: ${screenshotPath}`);
-          this.logger.warn('   请查看截图，手动在浏览器中打开Network标签查找实际API路径');
+          this.logger.warn(
+            '   请查看截图，手动在浏览器中打开Network标签查找实际API路径',
+          );
           this.logger.warn('');
         } catch (err: any) {
           this.logger.debug(`截图失败: ${err.message}`);
         }
       } else {
-        this.logger.log(`✅ 已拦截到 ${requestCount} 个API请求，累计订单: ${allOrders.length}`);
+        this.logger.log(
+          `✅ 已拦截到 ${requestCount} 个API请求，累计订单: ${allOrders.length}`,
+        );
       }
 
       // 处理分页
@@ -1380,15 +1496,6 @@ export class JdPlaywrightSyncService {
   /**
    * 同步今天的订单
    */
-  async syncTodayOrders(): Promise<{
-    success: boolean;
-    message: string;
-    data?: any;
-  }> {
-    const today = new Date().toISOString().split('T')[0];
-    this.logger.log(`同步今天的订单: ${today}`);
-    return await this.syncOrderByDate(today);
-  }
 
   /**
    * 清理资源

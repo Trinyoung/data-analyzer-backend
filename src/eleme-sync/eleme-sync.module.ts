@@ -20,11 +20,7 @@ import { ElemeOrder, ElemeOrderSchema } from './schemas/eleme-order.schema';
     ]),
   ],
   controllers: [ElemeSyncController],
-  providers: [
-    ElemeSyncService,
-    ElemePlaywrightSyncService,
-    SseService,
-  ],
+  providers: [ElemeSyncService, ElemePlaywrightSyncService, SseService],
   exports: [ElemeSyncService, ElemePlaywrightSyncService, SseService],
 })
 export class ElemeSyncModule {}

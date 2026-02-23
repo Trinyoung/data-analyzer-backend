@@ -4,7 +4,10 @@ import { OrderService } from './order.service';
 import { OrderController } from './order.controller';
 import { OrderFieldConverterService } from './services/order-field-converter.service';
 import { JdOrder, JdOrderSchema } from '../jd-sync/schemas/jd-order.schema';
-import { ElemeOrder, ElemeOrderSchema } from '../eleme-sync/schemas/eleme-order.schema';
+import {
+  ElemeOrder,
+  ElemeOrderSchema,
+} from '../eleme-sync/schemas/eleme-order.schema';
 import {
   MeituanOrder,
   MeituanOrderSchema,

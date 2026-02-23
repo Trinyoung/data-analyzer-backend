@@ -28,10 +28,7 @@ import {
 
 // 京东相关
 import { JdPlaywrightSyncService } from '../jd-sync/services/jd-playwright-sync.service';
-import {
-  JdOrder,
-  JdOrderSchema,
-} from '../jd-sync/schemas/jd-order.schema';
+import { JdOrder, JdOrderSchema } from '../jd-sync/schemas/jd-order.schema';
 import {
   JdSyncConfig,
   JdSyncConfigSchema,

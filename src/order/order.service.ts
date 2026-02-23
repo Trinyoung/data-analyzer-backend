@@ -130,9 +130,10 @@ export class OrderService {
     const skip = (page - 1) * pageSize;
 
     // 根据平台选择查询的集合
-    const platforms = platform === Platform.ALL
-      ? [Platform.MEITUAN, Platform.ELEME, Platform.JD]
-      : [platform];
+    const platforms =
+      platform === Platform.ALL
+        ? [Platform.MEITUAN, Platform.ELEME, Platform.JD]
+        : [platform];
 
     const allOrders: any[] = [];
     const totalCounts: Record<string, number> = {};
@@ -221,12 +222,12 @@ export class OrderService {
     allOrders.sort((a, b) => {
       const aValue = a[sortBy];
       const bValue = b[sortBy];
-      
+
       // 处理null/undefined值
       if (aValue == null && bValue == null) return 0;
       if (aValue == null) return 1;
       if (bValue == null) return -1;
-      
+
       if (sortOrder === 'asc') {
         return aValue > bValue ? 1 : aValue < bValue ? -1 : 0;
       } else {
@@ -236,50 +237,57 @@ export class OrderService {
 
     // 分页
     const total = allOrders.length;
-    
+
     // 计算分页参数
     // skip: 跳过的记录数
     const actualSkip = Math.max(0, Math.min(skip, total));
     // 计算本页应该返回的数量（最后一页可能少于pageSize）
     const endIndex = Math.min(actualSkip + pageSize, total);
     const expectedCount = endIndex - actualSkip;
-    
+
     // 分页切片：从 actualSkip 到 endIndex（不包括 endIndex）
     const paginatedOrders = allOrders.slice(actualSkip, endIndex);
-    
+
     // 验证返回数量是否符合预期
     if (paginatedOrders.length !== expectedCount) {
       this.logger.warn(
         `分页数量异常 - 期望: ${expectedCount}, 实际: ${paginatedOrders.length}, skip: ${actualSkip}, endIndex: ${endIndex}, total: ${total}, pageSize: ${pageSize}`,
       );
     }
-    
+
     // 确保返回的数量不超过pageSize（正常情况下应该等于expectedCount，但添加额外检查）
     const finalOrders = paginatedOrders.slice(0, pageSize);
-    
+
     // 使用统一的字段转换服务格式化订单数据
     const formattedOrders = finalOrders.map((order) => {
       const platformName = order.platform || 'unknown';
-      const unifiedOrder = this.orderFieldConverter.convertToUnifiedFormat(order, platformName);
-      
+      const unifiedOrder = this.orderFieldConverter.convertToUnifiedFormat(
+        order,
+        platformName,
+      );
+
       // 转换为API响应格式（日期转为ISO字符串）
       return {
         ...unifiedOrder,
-        orderDate: unifiedOrder.orderDate instanceof Date 
-          ? unifiedOrder.orderDate.toISOString() 
-          : unifiedOrder.orderDate,
-        pickupTime: unifiedOrder.pickupTime instanceof Date 
-          ? unifiedOrder.pickupTime.toISOString() 
-          : unifiedOrder.pickupTime,
-        deliveryTime: unifiedOrder.deliveryTime instanceof Date 
-          ? unifiedOrder.deliveryTime.toISOString() 
-          : unifiedOrder.deliveryTime,
-        syncedAt: unifiedOrder.syncedAt instanceof Date 
-          ? unifiedOrder.syncedAt.toISOString() 
-          : unifiedOrder.syncedAt,
+        orderDate:
+          unifiedOrder.orderDate instanceof Date
+            ? unifiedOrder.orderDate.toISOString()
+            : unifiedOrder.orderDate,
+        pickupTime:
+          unifiedOrder.pickupTime instanceof Date
+            ? unifiedOrder.pickupTime.toISOString()
+            : unifiedOrder.pickupTime,
+        deliveryTime:
+          unifiedOrder.deliveryTime instanceof Date
+            ? unifiedOrder.deliveryTime.toISOString()
+            : unifiedOrder.deliveryTime,
+        syncedAt:
+          unifiedOrder.syncedAt instanceof Date
+            ? unifiedOrder.syncedAt.toISOString()
+            : unifiedOrder.syncedAt,
       };
     });
-    
+
     this.logger.log(
       `订单查询完成 - 平台: ${platform}, 总数: ${total}, 分页: ${page}/${Math.ceil(total / pageSize)}, 返回数量: ${formattedOrders.length} (pageSize: ${pageSize}), 各平台数量: ${JSON.stringify(totalCounts)}`,
     );
@@ -306,7 +314,6 @@ export class OrderService {
       },
     };
   }
-
 
   /**
    * 订单统计（按周几、按小时、按日期）
@@ -369,9 +376,10 @@ export class OrderService {
       });
     }
 
-    const platforms = platform === Platform.ALL
-      ? [Platform.MEITUAN, Platform.ELEME, Platform.JD]
-      : [platform];
+    const platforms =
+      platform === Platform.ALL
+        ? [Platform.MEITUAN, Platform.ELEME, Platform.JD]
+        : [platform];
 
     const stats: any = {};
 
@@ -419,7 +427,10 @@ export class OrderService {
 
         if (statsType === StatsType.BY_DAY_OF_WEEK) {
           // 按周几统计
-          const dayStats: Record<number, { count: number; amount: number; actualAmount: number }> = {};
+          const dayStats: Record<
+            number,
+            { count: number; amount: number; actualAmount: number }
+          > = {};
           for (let i = 0; i < 7; i++) {
             dayStats[i] = { count: 0, amount: 0, actualAmount: 0 };
           }
@@ -435,13 +446,18 @@ export class OrderService {
           stats[platformName] = {
             dayOfWeek: Object.entries(dayStats).map(([day, data]) => ({
               day: parseInt(day),
-              dayName: ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][parseInt(day)],
+              dayName: ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][
+                parseInt(day)
+              ],
               ...data,
             })),
           };
         } else if (statsType === StatsType.BY_HOUR) {
           // 按小时统计
-          const hourStats: Record<number, { count: number; amount: number; actualAmount: number }> = {};
+          const hourStats: Record<
+            number,
+            { count: number; amount: number; actualAmount: number }
+          > = {};
           for (let i = 0; i < 24; i++) {
             hourStats[i] = { count: 0, amount: 0, actualAmount: 0 };
           }
@@ -462,7 +478,10 @@ export class OrderService {
           };
         } else {
           // 按日期统计
-          const dateStats: Record<string, { count: number; amount: number; actualAmount: number }> = {};
+          const dateStats: Record<
+            string,
+            { count: number; amount: number; actualAmount: number }
+          > = {};
 
           filteredOrders.forEach((order) => {
             const orderDate = new Date(order.orderDate);
@@ -555,7 +574,9 @@ export class OrderService {
    * @param platform 平台（meituan | eleme | jd）
    */
   async getOrderDetail(orderId: string, platform: string) {
-    this.logger.log(`获取订单详情 - orderId: ${orderId}, platform: ${platform}`);
+    this.logger.log(
+      `获取订单详情 - orderId: ${orderId}, platform: ${platform}`,
+    );
 
     if (!orderId) {
       return {
@@ -644,10 +665,7 @@ export class OrderService {
         },
       };
     } catch (error: any) {
-      this.logger.error(
-        `获取订单详情失败: ${error.message}`,
-        error.stack,
-      );
+      this.logger.error(`获取订单详情失败: ${error.message}`, error.stack);
       return {
         success: false,
         message: `获取订单详情失败: ${error.message}`,

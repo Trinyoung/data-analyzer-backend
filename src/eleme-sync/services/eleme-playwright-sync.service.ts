@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { chromium, Browser, BrowserContext, Page } from 'playwright';
+import { Browser, BrowserContext, chromium, Page } from 'playwright';
 import { ElemeOrder, ElemeOrderDocument } from '../schemas/eleme-order.schema';
 import {
   ElemeSyncConfig,
@@ -31,6 +31,14 @@ export class ElemePlaywrightSyncService {
   ) {}
 
   /**
+   * 获取 headless 模式配置
+   * 根据环境变量 PLAYWRIGHT_HEADLESS 决定是否使用无头模式
+   */
+  private getHeadlessMode(): boolean {
+    return process.env.PLAYWRIGHT_HEADLESS === 'true';
+  }
+
+  /**
    * 生成请求ID（格式：UUID|时间戳）
    */
   private generateRequestId(): string {
@@ -51,25 +59,24 @@ export class ElemePlaywrightSyncService {
    * @param headless 是否无头模式
    * @param persistentContext 是否使用持久化上下文（保存登录状态）
    */
-  async initBrowser(
-    headless: boolean = true,
-    persistentContext: boolean = true,
-  ): Promise<void> {
+  async initBrowser(headless: boolean = true): Promise<void> {
     if (this.context) {
       this.logger.log('浏览器已启动，跳过初始化');
       return;
     }
 
-    this.logger.log(
-      `正在启动浏览器... (headless: ${headless}, persistent: ${persistentContext})`,
-    );
-
+    this.logger.log(`正在启动浏览器... (headless: ${headless})`);
     try {
-      if (persistentContext) {
-        // 使用持久化上下文，自动保存登录状态和Cookie
+      if (headless) {
+        this.logger.log('使用普通浏览器模式（支持 headless）');
+        this.browser = await chromium.launch({
+          headless: headless,
+          slowMo: 100,
+        });
+      } else {
+        this.logger.log('使用持久化上下文（保存登录状态和Cookie）');
         const userDataDir = './playwright-data/eleme';
         this.logger.log(`使用持久化上下文，数据目录: ${userDataDir}`);
-
         try {
           this.context = await chromium.launchPersistentContext(userDataDir, {
             headless: headless,
@@ -100,12 +107,10 @@ export class ElemePlaywrightSyncService {
             });
             (window as any).chrome = { runtime: {} };
           });
-
           this.logger.log('✅ 浏览器启动成功（持久化上下文，已启用反检测）');
         } catch (error: any) {
           this.logger.error(`❌ 启动持久化浏览器上下文失败: ${error.message}`);
           this.logger.error(`错误堆栈: ${error.stack}`);
-
           if (
             error.message.includes("Executable doesn't exist") ||
             error.message.includes('browserType.launch') ||
@@ -117,20 +122,6 @@ export class ElemePlaywrightSyncService {
             this.logger.error('或者安装所有浏览器：');
             this.logger.error('  npx playwright install');
           }
-
-          throw error;
-        }
-      } else {
-        // 普通模式
-        this.logger.log('使用普通浏览器模式');
-        try {
-          this.browser = await chromium.launch({
-            headless: headless,
-            slowMo: 100,
-          });
-          this.logger.log('✅ 浏览器启动成功');
-        } catch (error: any) {
-          this.logger.error(`❌ 启动浏览器失败: ${error.message}`);
           throw error;
         }
       }
@@ -249,8 +240,7 @@ export class ElemePlaywrightSyncService {
     if (!this.context) {
       this.logger.log('正在初始化浏览器上下文...');
       try {
-        // 使用非 headless 模式，显示浏览器窗口以便调试
-        await this.initBrowser(false, true);
+        await this.initBrowser(this.getHeadlessMode());
         this.logger.log('✅ 浏览器上下文初始化完成');
       } catch (error: any) {
         this.logger.error(`❌ 浏览器上下文初始化失败: ${error.message} `);
@@ -1157,8 +1147,7 @@ export class ElemePlaywrightSyncService {
       if (!this.context) {
         this.logger.log('正在初始化浏览器...');
         try {
-          // 使用非 headless 模式，显示浏览器窗口以便调试
-          await this.initBrowser(false, true);
+          await this.initBrowser(this.getHeadlessMode());
           this.logger.log('✅ 浏览器初始化成功');
         } catch (error: any) {
           this.logger.error(`❌ 浏览器初始化失败: ${error.message} `);
@@ -1569,8 +1558,7 @@ export class ElemePlaywrightSyncService {
     // 检查并初始化浏览器上下文
     if (!this.context) {
       this.logger.log('浏览器未初始化，正在启动...');
-      // 使用非 headless 模式，显示浏览器窗口以便调试
-      await this.initBrowser(false, true);
+      await this.initBrowser(this.getHeadlessMode());
     }
 
     // 从配置中获取headers和Cookie
@@ -2139,41 +2127,6 @@ export class ElemePlaywrightSyncService {
         message: `同步失败: ${error.message} `,
       };
     }
-  }
-
-  /**
-   * 同步今天的订单数据（定时任务调用）
-   */
-  async syncTodayOrders(
-    shopId: number = 527005321,
-    configId: string = 'playwright',
-  ): Promise<{
-    success: boolean;
-    message: string;
-    data?: any;
-  }> {
-    const today = new Date();
-    const dateStr = today.toISOString().split('T')[0];
-    this.logger.log(`定时任务：开始同步日期 ${dateStr} 的订单数据`);
-    return await this.syncOrderByDate(dateStr, shopId, configId);
-  }
-
-  /**
-   * 同步昨天的订单数据
-   */
-  async syncYesterdayOrders(
-    shopId: number = 527005321,
-    configId: string = 'playwright',
-  ): Promise<{
-    success: boolean;
-    message: string;
-    data?: any;
-  }> {
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    const dateStr = yesterday.toISOString().split('T')[0];
-    this.logger.log(`开始同步昨天（${dateStr}）的订单数据`);
-    return await this.syncOrderByDate(dateStr, shopId, configId);
   }
 
   /**

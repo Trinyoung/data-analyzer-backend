@@ -1268,62 +1268,6 @@ export class MeituanSyncService {
    * 同步当天的订单数据（定时任务调用）
    * 每天晚上10点执行，同步当天的订单数据
    */
-  async syncTodayOrders(configName: string = 'default'): Promise<void> {
-    // ⚠️ 注意：由于美团 mtgsig 签名的限制，我们只能同步配置中指定的日期
-    // 不能动态修改日期，否则签名会失效
-    this.logger.log(`定时任务：准备同步配置中的最新日期`);
-
-    // 查找该 name 下最新的配置（按 syncDate 降序）
-    const config = await this.syncConfigModel
-      .findOne({ name: configName, isActive: true })
-      .sort({ syncDate: -1 })
-      .exec();
-
-    if (!config) {
-      const errorMsg = `配置 ${configName} 不存在或未激活`;
-      this.logger.warn(errorMsg);
-      this.sseService.sendWarning(errorMsg, { configName });
-      throw new Error(errorMsg);
-    }
-
-    const configDate = config.syncDate;
-
-    // 检查签名是否即将过期
-    if (config.mtgsigExpiresAt) {
-      const now = new Date();
-      const minutesUntilExpire =
-        (config.mtgsigExpiresAt.getTime() - now.getTime()) / 1000 / 60;
-
-      if (minutesUntilExpire < 0) {
-        this.logger.warn(
-          `⚠️ 配置 ${configName} (${configDate}) 的签名已过期！请重新抓取 curl 并更新配置。`,
-        );
-        this.sseService.sendWarning(`配置签名已过期，请更新配置`, {
-          configName,
-          syncDate: configDate,
-        });
-      } else if (minutesUntilExpire < 5) {
-        this.logger.warn(
-          `⚠️ 配置 ${configName} (${configDate}) 的签名即将在 ${Math.floor(minutesUntilExpire)} 分钟后过期！`,
-        );
-      }
-    }
-
-    this.logger.log(`同步配置中的日期：${configDate} (配置ID: ${config._id})`);
-    await this.syncOrderByDate(configDate, configName);
-  }
-
-  /**
-   * 同步昨天的订单数据（兼容方法）
-   */
-  async syncYesterdayOrders(configName: string = 'default'): Promise<void> {
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    const dateStr = yesterday.toISOString().split('T')[0];
-
-    this.logger.log(`定时任务：开始同步日期 ${dateStr} 的订单数据`);
-    await this.syncOrderByDate(dateStr, configName);
-  }
 
   /**
    * 保存精简的订单详情数据到数据库

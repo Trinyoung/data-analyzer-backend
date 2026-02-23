@@ -19,9 +19,7 @@ export class UserService {
   private readonly logger = new Logger(UserService.name);
   private readonly SALT_ROUNDS = 10;
 
-  constructor(
-    @InjectModel(User.name) private userModel: Model<UserDocument>,
-  ) {}
+  constructor(@InjectModel(User.name) private userModel: Model<UserDocument>) {}
 
   /**
    * 注册新用户
@@ -201,13 +199,7 @@ export class UserService {
     pageSize: number;
     totalPages: number;
   }> {
-    const {
-      page = 1,
-      pageSize = 20,
-      keyword,
-      role,
-      isActive,
-    } = queryDto;
+    const { page = 1, pageSize = 20, keyword, role, isActive } = queryDto;
 
     // 构建查询条件
     const filter: any = {};
@@ -284,4 +276,3 @@ export class UserService {
       .exec();
   }
 }
-

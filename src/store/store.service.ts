@@ -130,7 +130,10 @@ export class StoreService {
     const updatePayload: Record<string, any> = { ...updateStoreDto };
     delete updatePayload._id;
 
-    if (updatePayload.platformCodes && typeof updatePayload.platformCodes === 'object') {
+    if (
+      updatePayload.platformCodes &&
+      typeof updatePayload.platformCodes === 'object'
+    ) {
       const pc = updatePayload.platformCodes;
       const $set: Record<string, any> = { ...updatePayload };
       delete $set.platformCodes;

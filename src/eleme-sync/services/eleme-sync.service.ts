@@ -636,7 +636,9 @@ export class ElemeSyncService {
     if (value instanceof Date && !Number.isNaN(value.getTime())) {
       return value;
     }
-    const s = String(syncDateStr || '').trim().slice(0, 10);
+    const s = String(syncDateStr || '')
+      .trim()
+      .slice(0, 10);
     const d = new Date(s + 'T12:00:00.000Z');
     return Number.isNaN(d.getTime()) ? new Date() : d;
   }
@@ -687,7 +689,9 @@ export class ElemeSyncService {
         const parseElemeTime = (timeStr: string): Date | null => {
           if (!timeStr || typeof timeStr !== 'string') return null;
           // 解析ISO格式时间字符串（无时区标识，当作北京时间）
-          const match = timeStr.match(/(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/);
+          const match = timeStr.match(
+            /(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/,
+          );
           if (match) {
             const year = parseInt(match[1], 10);
             const month = parseInt(match[2], 10) - 1;
@@ -696,7 +700,14 @@ export class ElemeSyncService {
             const minute = parseInt(match[5], 10);
             const second = parseInt(match[6], 10);
             // 将北京时间转换为UTC时间（减去8小时）
-            const beijingTimestamp = Date.UTC(year, month, day, hour, minute, second);
+            const beijingTimestamp = Date.UTC(
+              year,
+              month,
+              day,
+              hour,
+              minute,
+              second,
+            );
             return new Date(beijingTimestamp - 8 * 60 * 60 * 1000);
           }
           // 如果不是标准格式，尝试直接解析（向后兼容）
@@ -996,25 +1007,6 @@ export class ElemeSyncService {
   /**
    * 同步当天的订单数据（定时任务调用）
    */
-  async syncTodayOrders(configName: string = 'default'): Promise<void> {
-    const today = new Date();
-    const dateStr = today.toISOString().split('T')[0];
-
-    this.logger.log(`定时任务：开始同步日期 ${dateStr} 的订单数据`);
-    await this.syncOrderByDate(dateStr, configName);
-  }
-
-  /**
-   * 同步昨天的订单数据
-   */
-  async syncYesterdayOrders(configName: string = 'default'): Promise<void> {
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    const dateStr = yesterday.toISOString().split('T')[0];
-
-    this.logger.log(`定时任务：开始同步日期 ${dateStr} 的订单数据`);
-    await this.syncOrderByDate(dateStr, configName);
-  }
 
   /**
    * 批量同步日期范围内的订单数据

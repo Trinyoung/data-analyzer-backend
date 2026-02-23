@@ -13,4 +13,3 @@ import { User, UserSchema } from './schemas/user.schema';
   exports: [UserService], // 导出UserService供AuthModule使用
 })
 export class UserModule {}
-
